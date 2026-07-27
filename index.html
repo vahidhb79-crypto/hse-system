@@ -1,0 +1,2910 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سیستم جامع مدیریت HSE</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jalaali-js/dist/jalaali.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --gold: #FFD700; --gold-light: #FFA500; --gold-dark: #FF8C00; --gold-shine: #FFEC8B;
+            --silver: #C0C0C0; --safe-green: #00C851; --danger-red: #FF4444;
+            --warning-orange: #FF8800; --info-blue: #33B5E5;
+            --health-red: #e74c3c; --safety-yellow: #f1c40f; --env-green: #2ecc71;
+            --dark-blue: #1a1a2e; --mid-blue: #16213e; --light-blue: #0f3460;
+        }
+        html, body { width: 100%; height: 100%; font-family: 'Vazirmatn', Tahoma, Arial, sans-serif; 
+            overflow: hidden; background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%); }
+
+        /* ===== NEW MODERN HEADER ===== */
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+            z-index: 1000;
+        }
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            animation: moveGrid 20s linear infinite;
+        }
+        @keyframes moveGrid {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(30px, 30px); }
+        }
+        .header h1 { font-size: 2rem; position: relative; z-index: 1; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .header .subtitle { font-size: 0.9rem; opacity: 0.8; margin-top: 5px; position: relative; z-index: 1; }
+        .hse-logo { display: flex; justify-content: center; gap: 15px; margin-top: 15px; position: relative; z-index: 1; }
+        .hse-badge { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; 
+            font-size: 1.5rem; box-shadow: 0 4px 15px rgba(0,0,0,0.3); transition: transform 0.3s; }
+        .hse-badge:hover { transform: scale(1.1); }
+        .badge-health { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .badge-safety { background: linear-gradient(135deg, #f1c40f, #f39c12); }
+        .badge-env { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+
+        /* ===== TOP BAR (Persian Flag) ===== */
+        .top-bar { width: 100%; height: 100px; position: fixed; top: 0; left: 0; 
+            box-shadow: 0 10px 40px rgba(255,215,0,0.4); z-index: 1000; border-bottom: 4px solid var(--gold); display: none; }
+        .flag { width: 100%; height: 100%; }
+        .flag-stripe { height: 33.33%; width: 100%; }
+        .flag-stripe.green { background: linear-gradient(180deg, #239f40 0%, #1a7a30 100%); }
+        .flag-stripe.white { background: #ffffff; display: flex; align-items: center; justify-content: center; }
+        .emblem { width: 50px; height: 50px; background: var(--danger-red); border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; }
+        .flag-stripe.red { background: linear-gradient(180deg, #da0000 0%, #a80000 100%); }
+
+        .date-display { position: fixed; left: 30px; top: 110px; background: var(--silver); 
+            border: 3px solid var(--gold); color: var(--gold-dark); padding: 12px 20px; 
+            border-radius: 12px; font-size: 13px; font-weight: bold; z-index: 1001; }
+
+        .menu-dots { position: fixed; right: 30px; top: 25px; z-index: 1001; }
+        .dots-btn { background: var(--silver); border: 3px solid var(--gold); border-radius: 12px; 
+            padding: 10px 18px; cursor: pointer; font-size: 16px; color: var(--gold-dark); font-weight: bold; }
+        .dropdown-menu { display: none; position: absolute; right: 0; top: 55px; 
+            background: var(--silver); border: 3px solid var(--gold); border-radius: 12px; min-width: 220px; }
+        .dropdown-menu.show { display: block; }
+        .dropdown-item { padding: 15px 20px; color: var(--gold-dark); font-size: 14px; 
+            font-weight: bold; cursor: pointer; border-bottom: 1px solid rgba(255,215,0,0.3); }
+
+        /* ===== MAIN CONTAINER ===== */
+        .main-container { width: 100%; height: calc(100vh - 100px); position: absolute; top: 100px; left: 0; 
+            overflow-y: auto; background: linear-gradient(135deg, #707070 0%, #B0B0B0 50%, #808080 100%); padding: 20px; }
+
+        .page { display: none; width: 100%; min-height: 100%; }
+        .page.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ===== NEW MODERN SELECT PAGE ===== */
+        .select-page { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; min-height: 100vh; }
+        .select-title { color: var(--gold-dark); font-size: 32px; margin-bottom: 60px; text-align: center; font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); }
+        .select-container { display: flex; gap: 40px; justify-content: center; flex-wrap: wrap; }
+        .select-box { 
+            width: 320px; height: 380px; background: white; 
+            border: 4px solid transparent; border-radius: 30px; padding: 40px; text-align: center; 
+            cursor: pointer; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.15);
+            position: relative; overflow: hidden;
+        }
+        .select-box::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px; transition: height 0.3s;
+        }
+        .select-box:hover::before { height: 100%; opacity: 0.05; }
+        .select-box:hover { transform: translateY(-15px) scale(1.02); box-shadow: 0 25px 70px rgba(0,0,0,0.2); }
+
+        .select-box.panel-box { border-color: var(--env-green); }
+        .select-box.panel-box::before { background: var(--env-green); }
+        .select-box.panel-box:hover { border-color: var(--env-green); box-shadow: 0 25px 70px rgba(46, 204, 113, 0.3); }
+        .select-box.panel-box .select-icon { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+        .select-box.panel-box h2 { color: var(--env-green); }
+
+        .select-box.admin-box { border-color: var(--health-red); }
+        .select-box.admin-box::before { background: var(--health-red); }
+        .select-box.admin-box:hover { border-color: var(--health-red); box-shadow: 0 25px 70px rgba(231, 76, 60, 0.3); }
+        .select-box.admin-box .select-icon { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .select-box.admin-box h2 { color: var(--health-red); }
+
+        .select-box.user-box { border-color: var(--safety-yellow); }
+        .select-box.user-box::before { background: var(--safety-yellow); }
+        .select-box.user-box:hover { border-color: var(--safety-yellow); box-shadow: 0 25px 70px rgba(241, 196, 15, 0.3); }
+        .select-box.user-box .select-icon { background: linear-gradient(135deg, #f1c40f, #f39c12); }
+        .select-box.user-box h2 { color: var(--safety-yellow); }
+
+        .select-icon { width: 140px; height: 140px; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; margin-bottom: 30px; font-size: 60px; color: white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); transition: transform 0.3s;
+        }
+        .select-box:hover .select-icon { transform: rotate(10deg) scale(1.1); }
+        .select-box h2 { font-size: 22px; font-weight: bold; }
+        .select-box p { font-size: 14px; color: #7f8c8d; margin-top: 10px; }
+
+        /* ===== PUBLIC SECTION BELOW SELECT ===== */
+        .public-section { 
+            width: 320px; height: 120px; background: white; 
+            border: 4px solid var(--info-blue); border-radius: 30px; padding: 20px; text-align: center; 
+            cursor: pointer; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            display: flex; align-items: center; justify-content: center; gap: 20px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.15); margin-top: 20px;
+            position: relative; overflow: hidden;
+        }
+        .public-section::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--info-blue); transition: height 0.3s;
+        }
+        .public-section:hover::before { height: 100%; opacity: 0.05; }
+        .public-section:hover { transform: translateY(-10px) scale(1.02); box-shadow: 0 25px 70px rgba(51, 181, 229, 0.3); }
+        .public-section .public-icon { width: 70px; height: 70px; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; font-size: 30px; color: white;
+            background: linear-gradient(135deg, #33B5E5, #2980b9); box-shadow: 0 8px 20px rgba(0,0,0,0.2); transition: transform 0.3s;
+        }
+        .public-section:hover .public-icon { transform: scale(1.1); }
+        .public-section h2 { color: var(--info-blue); font-size: 20px; font-weight: bold; }
+
+        /* ===== LOGIN PAGE ===== */
+        .login-page { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; min-height: 100vh; }
+        .login-box { background: white; border: 4px solid var(--gold); 
+            padding: 50px; border-radius: 35px; width: 500px; text-align: center; box-shadow: 0 15px 50px rgba(0,0,0,0.15); }
+        .login-type-badge { display: inline-block; background: var(--gold); color: white; 
+            padding: 10px 25px; border-radius: 18px; margin-bottom: 25px; font-size: 15px; font-weight: bold; }
+        .logo-main { width: 140px; height: 140px; background: var(--gold); border-radius: 30px; 
+            display: flex; align-items: center; justify-content: center; margin: 0 auto 25px; font-size: 70px; }
+        .login-box h1 { color: var(--gold-dark); margin-bottom: 25px; font-size: 24px; font-weight: bold; }
+        .login-box input { width: 100%; padding: 15px; margin: 10px 0; background: rgba(255,255,255,0.9); 
+            border: 3px solid var(--gold); border-radius: 12px; font-size: 15px; text-align: center; color: var(--gold-dark); font-weight: bold; }
+        .password-wrapper { position: relative; width: 100%; }
+        .password-wrapper input { width: 100%; padding-left: 45px; }
+        .toggle-password { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); 
+            cursor: pointer; font-size: 20px; color: var(--gold-dark); user-select: none; }
+        .remember-me { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 15px 0; color: var(--gold-dark); font-size: 14px; }
+        .remember-me input { width: auto; margin: 0; }
+        .login-box button { width: 100%; padding: 15px; margin-top: 15px; background: var(--gold); 
+            color: white; border: none; border-radius: 12px; font-size: 17px; font-weight: 900; cursor: pointer; }
+        .back-link { display: inline-block; margin-top: 20px; color: var(--gold-dark); cursor: pointer; font-size: 15px; font-weight: bold; }
+        .error { color: #FF6B6B; margin-top: 12px; display: none; font-size: 14px; font-weight: bold; }
+        .validation-error { color: #FF6B6B; font-size: 12px; margin-top: 5px; display: none; }
+
+        /* ===== MAIN PAGE - MODERN MENU ===== */
+        .main-page { padding: 20px; min-height: 100vh; }
+        .menu-container { max-width: 900px; margin: 0 auto; }
+        .menu-title { text-align: center; color: var(--gold-dark); font-size: 28px; margin-bottom: 40px; font-weight: bold; }
+        .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 25px; margin-bottom: 30px; }
+        .menu-box { background: white; border: 3px solid var(--gold); color: var(--gold-dark); 
+            padding: 30px; border-radius: 25px; text-align: center; font-size: 18px; font-weight: bold; 
+            cursor: pointer; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative; overflow: hidden;
+        }
+        .menu-box::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--gold); transition: height 0.3s;
+        }
+        .menu-box:hover::before { height: 100%; opacity: 0.05; }
+        .menu-box:hover { transform: translateY(-8px); box-shadow: 0 20px 50px rgba(0,0,0,0.15); }
+        .menu-box .icon { font-size: 40px; transition: transform 0.3s; }
+        .menu-box:hover .icon { transform: scale(1.2); }
+        .menu-box.full-width { grid-column: 1 / -1; background: rgba(0, 200, 81, 0.1); border-color: var(--safe-green); color: var(--safe-green); }
+        .menu-box.full-width::before { background: var(--safe-green); }
+        .logout-btn { display: block; width: 100%; margin-top: 30px; padding: 20px; 
+            background: rgba(255, 100, 100, 0.2); border: 3px solid #FF6B6B; border-radius: 20px; 
+            color: #FF6B6B; font-size: 18px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+        .logout-btn:hover { background: rgba(255, 100, 100, 0.3); transform: translateY(-3px); }
+
+        /* ===== FORM CONTAINER ===== */
+        .form-container { max-width: 700px; margin: 0 auto; background: white; 
+            border: 4px solid var(--gold); border-radius: 30px; padding: 40px; box-shadow: 0 15px 50px rgba(0,0,0,0.15); }
+        .form-title { color: var(--gold-dark); font-size: 26px; text-align: center; margin-bottom: 30px; font-weight: bold; }
+        .form-group { margin-bottom: 25px; }
+        .form-group label { display: block; color: var(--gold-dark); margin-bottom: 10px; font-size: 16px; font-weight: bold; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 15px; 
+            background: rgba(255,255,255,0.9); border: 3px solid var(--gold); border-radius: 12px; 
+            color: var(--gold-dark); font-size: 15px; font-weight: bold; font-family: 'Vazirmatn', Tahoma, Arial, sans-serif; }
+        .form-group textarea { min-height: 120px; resize: vertical; }
+        .submit-btn { width: 100%; padding: 18px; background: var(--gold); color: white; 
+            border: none; border-radius: 15px; font-size: 18px; font-weight: 900; cursor: pointer; margin-top: 20px; transition: all 0.3s; }
+        .submit-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(255, 215, 0, 0.4); }
+
+        /* ===== CHECKLIST STYLES ===== */
+        .checklist-table { width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.9); border-radius: 15px; overflow: hidden; }
+        .checklist-table th { background: var(--gold); color: white; padding: 15px; text-align: right; font-weight: bold; }
+        .checklist-table td { padding: 12px 15px; border-bottom: 1px solid rgba(255,215,0,0.3); }
+        .checklist-table tr:hover { background: rgba(255,215,0,0.05); }
+        .checklist-table tr:last-child td { border-bottom: none; }
+        .code-input { width: 80px; padding: 8px; border: 2px solid var(--gold); border-radius: 8px; text-align: center; font-size: 14px; font-weight: bold; }
+        .code-input::placeholder { font-size: 11px; }
+
+        /* ===== NEAR MISS & REWARD FORMS ===== */
+        .near-miss-form, .reward-form, .penalty-form { 
+            max-width: 700px; margin: 0 auto; background: white; 
+            border: 4px solid var(--gold); border-radius: 30px; padding: 40px; box-shadow: 0 15px 50px rgba(0,0,0,0.15); 
+        }
+
+        /* ===== DISPLAY PAGES ===== */
+        .display-container { max-width: 900px; margin: 0 auto; }
+        .display-card { background: white; border: 3px solid var(--gold); border-radius: 20px; padding: 25px; margin-bottom: 20px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); transition: transform 0.3s; }
+        .display-card:hover { transform: translateY(-5px); }
+        .display-card .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+        .display-card .card-badge { background: var(--gold); color: white; padding: 8px 20px; border-radius: 20px; font-weight: bold; font-size: 14px; }
+        .display-card .card-details { color: #333; line-height: 1.8; }
+        .display-card .card-details p { margin-bottom: 8px; }
+        .display-card .card-details strong { color: var(--gold-dark); }
+
+        /* ===== HSSE CONTENT PAGE ===== */
+        .hsse-content { max-width: 800px; margin: 0 auto; background: white; border: 4px solid var(--gold); 
+            border-radius: 30px; padding: 40px; box-shadow: 0 15px 50px rgba(0,0,0,0.15); }
+        .hsse-content h2 { color: var(--gold-dark); text-align: center; margin-bottom: 30px; font-size: 24px; }
+        .hsse-content h3 { color: var(--gold-dark); margin: 25px 0 15px; font-size: 18px; border-bottom: 2px solid var(--gold); padding-bottom: 8px; }
+        .hsse-content p { color: #333; line-height: 2; margin-bottom: 15px; text-align: justify; }
+        .hsse-content ul { margin-right: 25px; margin-bottom: 15px; color: #333; line-height: 2; }
+        .hsse-content li { margin-bottom: 8px; }
+        .hsse-content .highlight { background: rgba(255, 215, 0, 0.2); padding: 2px 8px; border-radius: 5px; font-weight: bold; }
+
+        /* ===== GENERAL PAGES ===== */
+        .search-box { margin-bottom: 25px; display: flex; gap: 10px; }
+        .search-box input { flex: 1; padding: 15px; background: rgba(255,255,255,0.9); 
+            border: 3px solid var(--gold); border-radius: 12px; font-size: 15px; font-weight: bold; }
+        .search-box button { padding: 15px 25px; background: var(--gold); color: white; 
+            border: none; border-radius: 12px; font-size: 15px; font-weight: bold; cursor: pointer; }
+
+        .year-selector { margin-bottom: 30px; text-align: center; }
+        .year-selector label { color: var(--gold-dark); font-size: 16px; font-weight: bold; margin-left: 15px; }
+        .year-selector select { padding: 12px 25px; background: rgba(255,255,255,0.9); 
+            border: 3px solid var(--gold); border-radius: 12px; font-size: 16px; font-weight: bold; 
+            color: var(--gold-dark); cursor: pointer; }
+
+        .code-display { background: rgba(0, 200, 81, 0.2); border: 4px solid var(--safe-green); 
+            border-radius: 20px; padding: 30px; text-align: center; margin-top: 30px; display: none; }
+        .code-display.show { display: block; }
+        .code-number { font-size: 48px; color: var(--safe-green); font-weight: 900; margin: 20px 0; letter-spacing: 10px; }
+        .seen-btn { background: var(--safe-green); color: white; border: none; padding: 15px 40px; 
+            border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+        .anomaly-list { display: grid; gap: 20px; margin-top: 30px; }
+        .anomaly-card { background: white; border: 3px solid var(--gold); 
+            border-radius: 20px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .anomaly-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+        .anomaly-code { background: var(--gold); color: white; padding: 8px 20px; border-radius: 20px; font-weight: bold; font-size: 16px; }
+        .anomaly-status { padding: 6px 15px; border-radius: 15px; font-size: 13px; font-weight: bold; }
+        .status-pending { background: rgba(255, 136, 0, 0.3); color: var(--warning-orange); border: 2px solid var(--warning-orange); }
+        .status-resolved { background: rgba(0, 200, 81, 0.3); color: var(--safe-green); border: 2px solid var(--safe-green); }
+        .status-waiting { background: rgba(51, 181, 229, 0.3); color: var(--info-blue); border: 2px solid var(--info-blue); }
+        .anomaly-details { color: #333; line-height: 1.8; }
+        .anomaly-details p { margin-bottom: 8px; }
+        .anomaly-details strong { color: var(--gold-dark); }
+
+        .file-upload { position: relative; display: inline-block; width: 100%; }
+        .file-upload input[type="file"] { position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+        .file-upload-label { display: block; padding: 15px; background: rgba(255,255,255,0.9); 
+            border: 3px dashed var(--gold); border-radius: 12px; text-align: center; color: var(--gold-dark); font-weight: bold; cursor: pointer; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 25px; margin-bottom: 40px; }
+        .stat-card { background: white; border: 3px solid var(--gold); border-radius: 20px; padding: 25px; text-align: center; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); transition: transform 0.3s; }
+        .stat-card:hover { transform: translateY(-5px); }
+        .stat-number { font-size: 36px; font-weight: 900; color: var(--gold-dark); margin: 10px 0; }
+        .stat-label { color: #555; font-size: 14px; font-weight: bold; }
+        .chart-container { background: white; border: 3px solid var(--gold); border-radius: 20px; padding: 30px; margin-bottom: 30px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .chart-title { color: var(--gold-dark); font-size: 20px; text-align: center; margin-bottom: 20px; font-weight: bold; }
+
+        .admin-container { max-width: 1200px; margin: 0 auto; }
+        .admin-tabs { display: flex; gap: 20px; justify-content: center; margin-bottom: 30px; flex-wrap: wrap; }
+        .admin-tab { padding: 15px 30px; background: rgba(255, 215, 0, 0.15); border: 3px solid var(--gold); 
+            border-radius: 15px; color: var(--gold-dark); cursor: pointer; font-size: 16px; font-weight: bold; }
+        .admin-tab.active { background: var(--gold); color: white; }
+        .users-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 25px; }
+        .user-form { background: white; border: 3px solid var(--gold); border-radius: 20px; padding: 25px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .user-form h3 { color: var(--gold-dark); margin-bottom: 20px; font-size: 20px; border-bottom: 3px solid var(--gold); padding-bottom: 10px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .save-btn { width: 100%; padding: 12px; margin-top: 10px; background: #00AA00; color: white; 
+            border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.7); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+        .modal-overlay.show { display: flex; }
+        .modal-content { background: rgba(255, 255, 255, 0.98); border: 4px solid var(--gold); 
+            border-radius: 25px; padding: 40px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+        .close-modal { display: block; width: 100%; margin-top: 25px; padding: 12px; background: var(--gold); 
+            border: none; border-radius: 12px; color: white; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+        .safety-banner { background: linear-gradient(135deg, #00C851, #00a040); color: white; padding: 15px; text-align: center; 
+            font-weight: bold; font-size: 16px; border-radius: 15px; margin-bottom: 30px; box-shadow: 0 5px 20px rgba(0,200,81,0.3); }
+
+        .approval-card { background: rgba(51, 181, 229, 0.15); border: 3px solid var(--info-blue); 
+            border-radius: 20px; padding: 25px; margin-bottom: 20px; }
+        .approval-actions { display: flex; gap: 15px; margin-top: 20px; }
+        .approve-btn, .reject-btn { flex: 1; padding: 12px; border: none; border-radius: 10px; 
+            font-size: 16px; font-weight: bold; cursor: pointer; color: white; }
+        .approve-btn { background: var(--safe-green); }
+        .reject-btn { background: #ff4444; }
+
+        .device-dashboard { margin-bottom: 40px; }
+        .device-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; }
+        .device-card { background: white; border: 3px solid var(--gold); border-radius: 20px; padding: 20px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .device-card h4 { color: var(--gold-dark); margin-bottom: 15px; font-size: 18px; border-bottom: 2px solid var(--gold); padding-bottom: 10px; }
+        .device-stat { display: flex; justify-content: space-between; margin-bottom: 10px; padding: 8px; background: rgba(255,255,255,0.5); border-radius: 8px; }
+        .device-stat span:first-child { color: #555; font-weight: bold; }
+        .device-stat span:last-child { color: var(--gold-dark); font-weight: 900; }
+        .pattern-alert { background: rgba(255, 100, 100, 0.2); border: 2px solid #FF6B6B; color: #FF4444; 
+            padding: 10px; border-radius: 10px; margin-top: 15px; font-size: 13px; font-weight: bold; }
+
+        .expert-charts { display: grid; gap: 30px; margin-top: 30px; }
+        .expert-chart-container { background: white; border: 3px solid var(--gold); 
+            border-radius: 20px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .expert-chart-container h4 { color: var(--gold-dark); margin-bottom: 20px; text-align: center; font-size: 18px; }
+
+        input[type="checkbox"] { width: 24px; height: 24px; cursor: pointer; accent-color: var(--gold); }
+        .check-c { accent-color: var(--safe-green) !important; }
+        .check-nc { accent-color: var(--danger-red) !important; }
+        .check-na { accent-color: var(--warning-orange) !important; }
+
+        .date-filter { background: rgba(255, 215, 0, 0.1); border: 3px solid var(--gold); border-radius: 20px; padding: 25px; margin-bottom: 30px; }
+        .date-filter h4 { color: var(--gold-dark); margin-bottom: 20px; text-align: center; font-size: 18px; }
+        .date-filter-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 15px; align-items: end; }
+        .date-filter-row .form-group { margin-bottom: 0; }
+        .date-filter-row button { padding: 15px 30px; background: var(--gold); color: white; border: none; 
+            border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; height: fit-content; }
+
+        .excel-btn { display: inline-flex; align-items: center; gap: 10px; padding: 15px 30px; 
+            background: var(--safe-green); color: white; border: none; border-radius: 12px; 
+            font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 20px; }
+        .excel-btn:hover { background: #00a040; }
+
+        .charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 30px; margin-bottom: 30px; }
+
+        .detail-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; }
+        .detail-stat { background: white; border: 2px solid var(--gold); border-radius: 12px; padding: 15px; text-align: center; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+        .detail-stat-value { font-size: 24px; font-weight: 900; color: var(--gold-dark); }
+        .detail-stat-label { font-size: 12px; color: #666; margin-top: 5px; }
+
+        .ranking-table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; border-radius: 15px; overflow: hidden; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .ranking-table th { background: var(--gold); color: white; padding: 15px; text-align: center; font-weight: bold; }
+        .ranking-table td { padding: 12px 15px; text-align: center; border-bottom: 1px solid rgba(255,215,0,0.3); }
+        .ranking-table tr:hover { background: rgba(255,215,0,0.1); }
+        .rank-1 { background: rgba(255,215,0,0.3) !important; font-weight: bold; }
+        .rank-2 { background: rgba(192,192,192,0.3) !important; }
+        .rank-3 { background: rgba(205,127,50,0.3) !important; }
+
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); 
+            background: var(--safe-green); color: white; padding: 15px 30px; border-radius: 12px; 
+            font-weight: bold; z-index: 3000; opacity: 0; transition: all 0.3s; }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        /* ===== BACK BUTTON ===== */
+        .back-btn { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white; border: none; padding: 12px 25px; border-radius: 30px; font-family: 'Vazirmatn', Tahoma, Arial, sans-serif;
+            font-size: 1rem; cursor: pointer; margin-bottom: 25px; transition: all 0.3s; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4); }
+        .back-btn:hover { transform: translateX(-5px); box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6); }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 4px; }
+
+        @media (max-width: 768px) {
+            .select-container { flex-direction: column; gap: 30px; }
+            .select-box { width: 100%; max-width: 350px; height: auto; padding: 30px; }
+            .public-section { width: 100%; max-width: 350px; }
+            .menu-grid { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .login-box { width: 100%; max-width: 400px; padding: 30px; }
+            .device-grid { grid-template-columns: 1fr; }
+            .date-display { left: 10px; top: 105px; font-size: 11px; padding: 8px 12px; }
+            .date-filter-row { grid-template-columns: 1fr; }
+            .charts-row { grid-template-columns: 1fr; }
+            .header h1 { font-size: 1.5rem; }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+
+    <!-- HEADER -->
+    <div class="header">
+        <h1>سیستم جامع مدیریت HSE</h1>
+        <p class="subtitle">Health | Safety | Environment</p>
+        <div class="hse-logo">
+            <div class="hse-badge badge-health"><i class="fas fa-heart"></i></div>
+            <div class="hse-badge badge-safety"><i class="fas fa-hard-hat"></i></div>
+            <div class="hse-badge badge-env"><i class="fas fa-leaf"></i></div>
+        </div>
+    </div>
+
+    <div class="main-container" id="mainContainer">
+
+        <!-- ===== SELECT PAGE ===== -->
+        <div class="page select-page active" id="selectPage">
+            <h1 class="select-title">سیستم جامع مدیریت HSE</h1>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 20px;">
+                <div class="select-container">
+                    <!-- Panel Management - FIRST -->
+                    <div class="select-box panel-box" onclick="openAdminPanel()">
+                        <div class="select-icon"><i class="fas fa-cogs"></i></div>
+                        <h2>پنل مدیریت</h2>
+                        <p>مدیریت کاربران و تنظیمات سیستم</p>
+                    </div>
+                    <!-- Admin - SECOND -->
+                    <div class="select-box admin-box" onclick="selectUserType('admin')">
+                        <div class="select-icon"><i class="fas fa-user-shield"></i></div>
+                        <h2>حساب کاربری مدیران</h2>
+                        <p>دسترسی کامل به گزارش‌ها و تایید نهایی</p>
+                    </div>
+                    <!-- User - THIRD -->
+                    <div class="select-box user-box" onclick="selectUserType('user')">
+                        <div class="select-icon"><i class="fas fa-user-helmet-safety"></i></div>
+                        <h2>حساب کاربری کارشناسان</h2>
+                        <p>ثبت مغایرت و پیگیری وضعیت</p>
+                    </div>
+                </div>
+                <!-- Public Section - BELOW the three -->
+                <div class="public-section" onclick="showPage('publicPage')">
+                    <div class="public-icon"><i class="fas fa-globe"></i></div>
+                    <h2>بخش عمومی</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== LOGIN PAGE ===== -->
+        <div class="page login-page" id="loginPage">
+            <div class="login-box">
+                <div class="login-type-badge" id="loginTypeBadge">مدیر</div>
+                <div class="logo-main">🛡️</div>
+                <h1>سیستم مدیریت HSE</h1>
+                <input type="text" id="username" placeholder="نام کاربری (فقط حروف انگلیسی)">
+                <p class="validation-error" id="usernameError">نام کاربری باید فقط شامل حروف انگلیسی باشد</p>
+                <div class="password-wrapper">
+                    <input type="password" id="password" placeholder="رمز عبور">
+                    <span class="toggle-password" onclick="togglePasswordVisibility()">👁️</span>
+                </div>
+                <div class="remember-me">
+                    <input type="checkbox" id="rememberMe" checked>
+                    <label for="rememberMe">ذخیره نام کاربری</label>
+                </div>
+                <button onclick="checkLogin()">ورود به سیستم</button>
+                <p class="error" id="errorMsg">نام کاربری یا رمز عبور اشتباه است!</p>
+                <div class="back-link" onclick="backToSelect()">← بازگشت به صفحه انتخاب</div>
+            </div>
+        </div>
+
+        <!-- ===== MAIN PAGE ===== -->
+        <div class="page main-page" id="mainPage">
+            <div class="menu-container">
+                <div class="safety-banner">🛡️ اول ایمنی، بعد کار 🛡️</div>
+                <h2 class="menu-title" id="welcomeTitle">پنل کاربری</h2>
+                <div class="menu-grid" id="mainMenuGrid">
+                    <!-- Dynamic menu items will be loaded here -->
+                </div>
+                <button class="logout-btn" onclick="logout()">🚪 خروج از سیستم</button>
+            </div>
+        </div>
+
+        <!-- ===== REGISTER ANOMALY ===== -->
+        <div class="page" id="registerAnomaly">
+            <div class="form-container">
+                <h2 class="form-title">➕ ثبت مغایرت جدید</h2>
+                <div class="form-group">
+                    <label>📅 تاریخ مغایرت (شمسی):</label>
+                    <input type="text" id="anomalyDate" placeholder="1403/01/01" maxlength="10">
+                    <small style="color: #888; font-size: 12px;">فرمت: yyyy/mm/dd</small>
+                </div>
+                <div class="form-group">
+                    <label>🎯 حوزه مغایرت:</label>
+                    <select id="anomalyCategory">
+                        <option value="">انتخاب کنید</option>
+                        <option value="safety">🔴 ایمنی</option>
+                        <option value="health">🟢 بهداشت</option>
+                        <option value="environment">🔵 محیط زیست</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>⚙️ نوع مغایرت (دستگاه):</label>
+                    <select id="anomalyDevice">
+                        <option value="">انتخاب کنید</option>
+                        <option value="دامپتراک1">دامپتراک1</option>
+                        <option value="دامپتراک2">دامپتراک2</option>
+                        <option value="دامپتراک3">دامپتراک3</option>
+                        <option value="دامپتراک4">دامپتراک4</option>
+                        <option value="لودر22">لودر22</option>
+                        <option value="بلدوزر24">بلدوزر24</option>
+                        <option value="گریدر10">گریدر10</option>
+                        <option value="کمپرسی01">کمپرسی01</option>
+                        <option value="کمپرسی02">کمپرسی02</option>
+                        <option value="کمپرسی03">کمپرسی03</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📍 مکان مغایرت:</label>
+                    <input type="text" id="anomalyLocation" placeholder="مثال: سالن تولید، طبقه دوم...">
+                </div>
+                <div class="form-group">
+                    <label>📝 شرح مغایرت:</label>
+                    <textarea id="anomalyDesc" placeholder="شرح کامل مغایرت را وارد کنید..."></textarea>
+                </div>
+                <button class="submit-btn" onclick="submitAnomaly()">📋 ثبت مغایرت</button>
+
+                <div class="code-display" id="codeDisplay">
+                    <h3 style="color: var(--safe-green); margin-bottom: 15px;">✅ مغایرت با موفقیت ثبت شد</h3>
+                    <p style="color: #555; margin-bottom: 10px;">کد پیگیری مغایرت شما:</p>
+                    <div class="code-number" id="generatedCode"></div>
+                    <p style="color: #777; font-size: 14px; margin-bottom: 20px;">این کد را برای پیگیری و رفع مغایرت نزد خود نگه دارید</p>
+                    <button class="seen-btn" onclick="codeSeen()">👁️ مشاهده شد</button>
+                </div>
+
+                <button class="back-link" onclick="showPage('mainPage')" style="margin-top: 30px; display: block;">← بازگشت به منو اصلی</button>
+            </div>
+        </div>
+
+        <!-- ===== RESOLVE ANOMALY ===== -->
+        <div class="page" id="resolveAnomaly">
+            <div class="form-container">
+                <h2 class="form-title">✓ ثبت رفع مغایرت</h2>
+                <div class="search-box">
+                    <input type="text" id="resolveSearch" placeholder="جستجو بر اساس کد مغایرت..." onkeyup="searchAnomalies('resolve')">
+                    <button onclick="searchAnomalies('resolve')">🔍 جستجو</button>
+                </div>
+                <div id="resolveSearchResults" style="margin-bottom: 20px;"></div>
+                <div class="form-group">
+                    <label>🔍 کد مغایرت:</label>
+                    <input type="text" id="resolveCode" placeholder="کد 4 رقمی مغایرت را وارد کنید" readonly>
+                </div>
+                <div class="form-group">
+                    <label>👔 انتخاب مدیر برای تایید:</label>
+                    <select id="managerSelect">
+                        <option value="">انتخاب کنید</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📝 توضیحات رفع مغایرت:</label>
+                    <textarea id="resolveDesc" placeholder="اقدامات انجام شده برای رفع مغایرت..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>📸 تصویر مغایرت رفع شده:</label>
+                    <div class="file-upload">
+                        <input type="file" id="resolveImage" accept="image/*" onchange="showFileName(this)">
+                        <div class="file-upload-label" id="fileLabel">📷 برای انتخاب تصویر کلیک کنید</div>
+                    </div>
+                </div>
+                <button class="submit-btn" onclick="submitResolve()">✅ تایید و ارسال برای بررسی</button>
+                <button class="back-link" onclick="showPage('mainPage')" style="margin-top: 30px; display: block;">← بازگشت به منو اصلی</button>
+            </div>
+        </div>
+
+        <!-- ===== PENDING ANOMALIES ===== -->
+        <div class="page" id="pendingAnomalies">
+            <div class="menu-container">
+                <h2 class="form-title">⏳ مغایرت‌های رفع نشده</h2>
+                <div class="search-box">
+                    <input type="text" id="pendingSearch" placeholder="جستجو بر اساس کد، دستگاه یا مکان..." onkeyup="searchPendingAnomalies()">
+                    <button onclick="searchPendingAnomalies()">🔍 جستجو</button>
+                </div>
+                <div class="anomaly-list" id="pendingList"></div>
+                <button class="back-link" onclick="showPage('mainPage')" style="margin-top: 30px; display: block; text-align: center;">← بازگشت به منو اصلی</button>
+            </div>
+        </div>
+
+        <!-- ===== RESOLVED ANOMALIES ===== -->
+        <div class="page" id="resolvedAnomalies">
+            <div class="menu-container">
+                <h2 class="form-title">✅ مغایرت‌های رفع شده</h2>
+                <div class="search-box">
+                    <input type="text" id="resolvedSearch" placeholder="جستجو بر اساس کد، دستگاه یا مکان..." onkeyup="searchResolvedAnomalies()">
+                    <button onclick="searchResolvedAnomalies()">🔍 جستجو</button>
+                </div>
+                <div class="anomaly-list" id="resolvedList"></div>
+                <button class="back-link" onclick="showPage('mainPage')" style="margin-top: 30px; display: block; text-align: center;">← بازگشت به منو اصلی</button>
+            </div>
+        </div>
+
+        <!-- ===== PERFORMANCE ===== -->
+        <div class="page" id="performance">
+            <div class="menu-container">
+                <h2 class="form-title" id="performanceTitle">📊 گزارش عملکرد</h2>
+
+                <div class="date-filter">
+                    <h4>📅 فیلتر بازه زمانی</h4>
+                    <div class="date-filter-row">
+                        <div class="form-group">
+                            <label>از تاریخ (شمسی):</label>
+                            <input type="text" id="dateFrom" placeholder="1403/01/01" maxlength="10">
+                        </div>
+                        <div class="form-group">
+                            <label>تا تاریخ (شمسی):</label>
+                            <input type="text" id="dateTo" placeholder="1403/12/29" maxlength="10">
+                        </div>
+                        <button onclick="applyDateFilter()">🔄 اعمال فیلتر</button>
+                    </div>
+                    <button onclick="resetDateFilter()" style="margin-top: 15px; padding: 10px 20px; background: var(--warning-orange); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">❌ پاک کردن فیلتر</button>
+                </div>
+
+                <div class="year-selector">
+                    <label for="yearSelect">📅 انتخاب سال:</label>
+                    <select id="yearSelect" onchange="changeYear()"></select>
+                </div>
+
+                <button class="excel-btn" onclick="exportToExcel()">📥 دانلود گزارش Excel</button>
+
+                <div id="deviceDashboard" class="device-dashboard" style="display: none;">
+                    <h3 style="color: var(--gold-dark); margin-bottom: 20px; text-align: center;">📊 داشبورد دستگاه‌ها</h3>
+                    <div class="device-grid" id="deviceGrid"></div>
+                </div>
+
+                <div class="detail-stats" id="detailStats"></div>
+                <div class="stats-grid" id="statsGrid"></div>
+
+                <div class="charts-row">
+                    <div class="chart-container">
+                        <h3 class="chart-title" id="monthlyChartTitle">📈 نمودار مغایرت‌های ثبت شده - سال <span id="chartYear"></span></h3>
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3 class="chart-title"> نمودار توزیع حوزه‌/h3>
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container" id="comparisonChartContainer" style="display: none;">
+                    <h3 class="chart-title" id="comparisonChartTitle">📊 مقایسه عملکرد کارشناسان - سال <span id="comparisonYear"></span></h3>
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+
+                <div id="expertChartsContainer" style="display: none;">
+                    <h3 style="color: var(--gold-dark); margin: 40px 0 20px; text-align: center; font-size: 22px;">📊 نمودار جداگانه هر کارشناس - سال <span id="expertChartsYear"></span></h3>
+                    <div class="expert-charts" id="expertCharts"></div>
+                </div>
+
+                <div id="rankingContainer" style="display: none; margin-top: 40px;">
+                    <h3 style="color: var(--gold-dark); margin-bottom: 20px; text-align: center; font-size: 22px;">🏆 رتبه‌بندی کارشناسان</h3>
+                    <div style="overflow-x: auto;">
+                        <table class="ranking-table" id="rankingTable">
+                            <thead>
+                                <tr>
+                                    <th>رتبه</th>
+                                    <th>کارشناس</th>
+                                    <th>کل ثبت‌ها</th>
+                                    <th>رفع شده</th>
+                                    <th>در انتظار</th>
+                                    <th>نرخ موفقیت</th>
+                                    <th>میانگین زمان رفع</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rankingTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <button class="back-link" onclick="showPage('mainPage')" style="margin-top: 30px; display: block; text-align: center;">← بازگشت به منو اصلی</button>
+            </div>
+        </div>
+
+        <!-- ===== APPROVALS ===== -->
+        <div class="page" id="approvals">
+            <div class="menu-container">
+                <h2 class="form-title">📋 درخواست‌های تایید رفع مغایرت</h2>
+                <div class="approval-list" id="approvalList"></div>
+                <button class="back-link" onclick="showPage('mainPage')" style="margin-top: 30px; display: block; text-align: center;">← بازگشت به منو اصلی</button>
+            </div>
+        </div>
+
+        <!-- ===== CHECKLIST PAGE ===== -->
+        <div class="page" id="checklistPage">
+            <div class="menu-container">
+                <h2 class="form-title">📋 چک لیست بازرسی HSE دامپ‌تراک</h2>
+
+                <div class="form-container" style="max-width: 900px;">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>🏗️ پروژه:</label>
+                            <input type="text" id="checklistProject" placeholder="نام پروژه">
+                        </div>
+                        <div class="form-group">
+                            <label>🚛 پلاک یا کد دامپ‌تراک:</label>
+                            <select id="checklistPlate">
+                                <option value="">انتخاب کنید</option>
+                                <option value="دامپتراک1">دامپتراک1</option>
+                                <option value="دامپتراک2">دامپتراک2</option>
+                                <option value="دامپتراک3">دامپتراک3</option>
+                                <option value="دامپتراک4">دامپتراک4</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>👤 نام اپراتور:</label>
+                            <input type="text" id="checklistOperator" placeholder="نام اپراتور">
+                        </div>
+                        <div class="form-group">
+                            <label>📅 تاریخ (شمسی):</label>
+                            <input type="text" id="checklistDate" placeholder="1403/01/01" maxlength="10">
+                        </div>
+                    </div>
+
+                    <div style="margin: 30px 0; overflow-x: auto;">
+                        <table class="checklist-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50%;">آیتم بازرسی</th>
+                                    <th style="width: 10%; text-align: center;">C</th>
+                                    <th style="width: 10%; text-align: center;">NC</th>
+                                    <th style="width: 10%; text-align: center;">NA</th>
+                                    <th style="width: 20%; text-align: center;">کد مغایرت</th>
+                                </tr>
+                            </thead>
+                            <tbody id="checklistItems">
+                                <!-- Items added via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div style="background: rgba(255,215,0,0.1); border: 3px solid var(--gold); border-radius: 15px; padding: 20px; margin: 20px 0;">
+                        <h4 style="color: var(--gold-dark); margin-bottom: 15px; text-align: center;">📊 محاسبات</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Q (تعداد کل = 16):</label>
+                                <input type="number" id="qValue" value="16" readonly style="background: rgba(200,200,200,0.3);">
+                            </div>
+                            <div class="form-group">
+                                <label>C (تعداد انطباق):</label>
+                                <input type="number" id="cValue" min="0" max="16" value="0" onchange="calculateCI()">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>NC (تعداد عدم انطباق):</label>
+                                <input type="number" id="ncValue" min="0" max="16" value="0" onchange="calculateCI()">
+                            </div>
+                            <div class="form-group">
+                                <label>NA (تعداد عدم کاربرد):</label>
+                                <input type="number" id="naValue" min="0" max="16" value="0" onchange="calculateCI()">
+                            </div>
+                        </div>
+                        <div style="text-align: center; margin-top: 20px; padding: 15px; background: rgba(0,200,81,0.2); border-radius: 10px;">
+                            <span style="color: #555; font-size: 16px;">شاخص انطباق (CI):</span>
+                            <div id="ciValue" style="font-size: 36px; font-weight: 900; color: var(--safe-green); margin-top: 10px;">0%</div>
+                        </div>
+                    </div>
+
+                    <button class="submit-btn" onclick="submitChecklist()">💾 ثبت چک لیست</button>
+                    <button class="back-link" onclick="showPage('mainPage')" style="margin-top: 20px; display: block;">← بازگشت به منو اصلی</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== CHECKLIST HISTORY ===== -->
+        <div class="page" id="checklistHistory">
+            <div class="menu-container">
+                <h2 class="form-title">📋 تاریخچه چک لیست‌های بازرسی</h2>
+
+                <div class="search-box">
+                    <input type="text" id="checklistSearch" placeholder="جستجو بر اساس پروژه، پلاک یا اپراتور..." onkeyup="searchChecklists()">
+                    <button onclick="searchChecklists()">🔍 جستجو</button>
+                </div>
+
+                <div class="anomaly-list" id="checklistList"></div>
+
+                <button class="back-link" onclick="showPage('mainPage')" style="margin-top: 30px; display: block; text-align: center;">← بازگشت به منو اصلی</button>
+            </div>
+        </div>
+
+        <!-- ===== CI CHART PAGE ===== -->
+        <div class="page" id="ciChartPage">
+            <div class="menu-container">
+                <h2 class="form-title">📊 نمودار شاخص انطباق (CI) - دامپ‌تراک</h2>
+
+                <div class="form-container" style="max-width: 900px;">
+                    <div class="form-group">
+                        <label>🚛 انتخاب دامپ‌تراک:</label>
+                        <select id="chartPlateSelect" onchange="loadCIChecklistChart()">
+                            <option value="">انتخاب کنید</option>
+                            <option value="دامپتراک1">دامپتراک1</option>
+                            <option value="دامپتراک2">دامپتراک2</option>
+                            <option value="دامپتراک3">دامپتراک3</option>
+                            <option value="دامپتراک4">دامپتراک4</option>
+                        </select>
+                    </div>
+
+                    <div class="chart-container" style="margin-top: 30px;">
+                        <canvas id="ciChart"></canvas>
+                    </div>
+
+                    <button class="back-link" onclick="showPage('checklistHistory')" style="margin-top: 30px; display: block;">← بازگشت به تاریخچه</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== NEAR MISS REGISTER (Admin) ===== -->
+        <div class="page" id="nearMissRegister">
+            <div class="near-miss-form">
+                <h2 class="form-title">⚠️ ثبت شبه حادثه</h2>
+                <div class="form-group">
+                    <label>👤 نام:</label>
+                    <input type="text" id="nearMissFName" placeholder="نام فرد">
+                </div>
+                <div class="form-group">
+                    <label>👤 نام خانوادگی:</label>
+                    <input type="text" id="nearMissLName" placeholder="نام خانوادگی">
+                </div>
+                <div class="form-group">
+                    <label>🆔 کد پرسنلی:</label>
+                    <input type="text" id="nearMissCode" placeholder="کد پرسنلی">
+                </div>
+                <div class="form-group">
+                    <label>📅 تاریخ (شمسی):</label>
+                    <input type="text" id="nearMissDate" placeholder="1403/01/01" maxlength="10">
+                </div>
+                <div class="form-group">
+                    <label>📍 مکان:</label>
+                    <input type="text" id="nearMissLocation" placeholder="مکان وقوع شبه حادثه">
+                </div>
+                <div class="form-group">
+                    <label>⚠️ شرح شبه حادثه:</label>
+                    <textarea id="nearMissDesc" placeholder="شرح کامل شبه حادثه..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>🎯 شدت:</label>
+                    <select id="nearMissSeverity">
+                        <option value="">انتخاب کنید</option>
+                        <option value="high">🔴 بحرانی</option>
+                        <option value="medium">🟡 متوسط</option>
+                        <option value="low">🟢 پایین</option>
+                    </select>
+                </div>
+                <button class="submit-btn" onclick="submitNearMiss()">📋 ثبت شبه حادثه</button>
+                <button class="back-link" onclick="showPage('mainPage')" style="margin-top: 20px; display: block;">← بازگشت</button>
+            </div>
+        </div>
+
+        <!-- ===== REWARD REGISTER (Admin) ===== -->
+        <div class="page" id="rewardRegister">
+            <div class="reward-form">
+                <h2 class="form-title">🏆 ثبت تشویق</h2>
+                <div class="form-group">
+                    <label>👤 نام پرسنل:</label>
+                    <input type="text" id="rewardName" placeholder="نام پرسنل">
+                </div>
+                <div class="form-group">
+                    <label>🆔 کد پرسنلی:</label>
+                    <input type="text" id="rewardCode" placeholder="کد پرسنلی">
+                </div>
+                <div class="form-group">
+                    <label>📅 تاریخ (شمسی):</label>
+                    <input type="text" id="rewardDate" placeholder="1403/01/01" maxlength="10">
+                </div>
+                <div class="form-group">
+                    <label>🏢 واحد:</label>
+                    <input type="text" id="rewardUnit" placeholder="نام واحد">
+                </div>
+                <div class="form-group">
+                    <label>📝 شرح تشویق:</label>
+                    <textarea id="rewardDesc" placeholder="شرح کامل تشویق..."></textarea>
+                </div>
+                <button class="submit-btn" onclick="submitReward()">🏆 ثبت تشویق</button>
+                <button class="back-link" onclick="showPage('mainPage')" style="margin-top: 20px; display: block;">← بازگشت</button>
+            </div>
+        </div>
+
+        <!-- ===== PENALTY REGISTER (Admin) ===== -->
+        <div class="page" id="penaltyRegister">
+            <div class="penalty-form">
+                <h2 class="form-title">⚠️ ثبت اخطار (تنبیه)</h2>
+                <div class="form-group">
+                    <label>👤 نام پرسنل:</label>
+                    <input type="text" id="penaltyName" placeholder="نام پرسنل">
+                </div>
+                <div class="form-group">
+                    <label>🆔 کد پرسنلی:</label>
+                    <input type="text" id="penaltyCode" placeholder="کد پرسنلی">
+                </div>
+                <div class="form-group">
+                    <label>📅 تاریخ (شمسی):</label>
+                    <input type="text" id="penaltyDate" placeholder="1403/01/01" maxlength="10">
+                </div>
+                <div class="form-group">
+                    <label>🏢 واحد:</label>
+                    <input type="text" id="penaltyUnit" placeholder="نام واحد">
+                </div>
+                <div class="form-group">
+                    <label>📝 شرح اخطار:</label>
+                    <textarea id="penaltyDesc" placeholder="شرح کامل اخطار..."></textarea>
+                </div>
+                <button class="submit-btn" onclick="submitPenalty()">⚠️ ثبت اخطار</button>
+                <button class="back-link" onclick="showPage('mainPage')" style="margin-top: 20px; display: block;">← بازگشت</button>
+            </div>
+        </div>
+
+        <!-- ===== NEAR MISS DISPLAY (Public) ===== -->
+        <div class="page" id="nearMissDisplay">
+            <div class="display-container">
+                <button class="back-btn" onclick="showPage('publicPage')">
+                    <i class="fas fa-arrow-right"></i> بازگشت
+                </button>
+                <h2 class="form-title">⚠️ شبه حوادث ثبت شده</h2>
+                <div class="anomaly-list" id="nearMissList"></div>
+            </div>
+        </div>
+
+        <!-- ===== REWARD PENALTY DISPLAY (Public) ===== -->
+        <div class="page" id="rewardPenaltyDisplay">
+            <div class="display-container">
+                <button class="back-btn" onclick="showPage('publicPage')">
+                    <i class="fas fa-arrow-right"></i> بازگشت
+                </button>
+                <h2 class="form-title">🏆 تشویق و تنبیه‌ها</h2>
+                <div class="anomaly-list" id="rewardPenaltyList"></div>
+            </div>
+        </div>
+
+        <!-- ===== PUBLIC PAGE (General Access) ===== -->
+        <div class="page" id="publicPage">
+            <div class="menu-container">
+                <h2 class="menu-title">📋 بخش عمومی</h2>
+                <div class="menu-grid">
+                    <div class="menu-box" onclick="showPage('hsseContent')">
+                        <span class="icon">📚</span>
+                        <span>HSSE سد رسوب گیر</span>
+                    </div>
+                    <div class="menu-box" onclick="loadNearMissDisplay()">
+                        <span class="icon">⚠️</span>
+                        <span>شبه حادثه</span>
+                    </div>
+                    <div class="menu-box" onclick="loadRewardPenaltyDisplay()">
+                        <span class="icon">🏆</span>
+                        <span>تشویق و تنبیه</span>
+                    </div>
+                </div>
+                <button class="logout-btn" onclick="showPage('selectPage')">🏠 بازگشت به صفحه اصلی</button>
+            </div>
+        </div>
+
+        <!-- ===== HSSE CONTENT PAGE ===== -->
+        <div class="page" id="hsseContent">
+            <div class="hsse-content">
+                <button class="back-btn" onclick="showPage('publicPage')">
+                    <i class="fas fa-arrow-right"></i> بازگشت
+                </button>
+                <h2>📚 تقدیم به همکاران محترم HSE</h2>
+                <p>این یک چالش بسیار عمیق و رایج در مدیریت HSE است. در بسیاری از سازمان‌ها، واحد ایمنی نه به عنوان یک <span class="highlight">«شریک استراتژیک»</span>، بلکه به عنوان یک <span class="highlight">«مزاحم»</span> یا <span class="highlight">«هزینه‌تراش»</span> دیده می‌شود.</p>
+
+                <h3>دلایل این کمرنگ بودن تعامل و حمایت را می‌توان در ۵ محور اصلی ریشه‌یابی کرد:</h3>
+
+                <h3>۱. تضاد ذاتی: «تولید/سرعت» در مقابل «ایمنی/دقت»</h3>
+                <p>بزرگترین شکاف اینجاست:</p>
+                <ul>
+                    <li><strong>دیدگاه واحد تولید/عملیات:</strong> آن‌ها با شاخص‌های کمی (تعداد قطعه تولیدی، سرعت پروژه، سود مالی) ارزیابی می‌شوند. از نظر آن‌ها، هر توقف کار برای بررسی ایمنی، مساوی با ضرر مالی است.</li>
+                    <li><strong>دیدگاه واحد HSE:</strong> هدف ایمنی، <span class="highlight">«پیشگیری»</span> است. از نظر واحد تولید، ایمنی یعنی «کند کردن کار». این تضاد تا زمانی که فرهنگ سازمانی تغییر نکند، باعث می‌شود واحد تولید، HSE را در مقابل خود ببیند نه در کنار خود.</li>
+                </ul>
+
+                <h3>۲. نبود درکِ درست از «ارزش اقتصادی» ایمنی</h3>
+                <p>بسیاری از مدیران، هزینه‌های ایمنی را به عنوان <span class="highlight">«هزینه سربار» (Overhead)</span> می‌بینند و نه <span class="highlight">«سرمایه‌گذاری»</span>. آن‌ها به یاد نمی‌آورند که:</p>
+                <ul>
+                    <li>یک حادثه بزرگ می‌تواند کل سودِ یک سال سازمان را از بین ببرد.</li>
+                    <li>هزینه‌های غیرمستقیم حادثه (توقف خط، آموزش نیروی جایگزین، افت روحیه کارکنان، جریمه‌های قانونی و آسیب به برند) چندین برابر هزینه‌های مستقیم است.</li>
+                </ul>
+                <p>وقتی این زبانِ <span class="highlight">«پول»</span> در گزارش‌های HSE به گوش مدیران نرسد، آن‌ها واحد ایمنی را جدی نمی‌گیرند.</p>
+
+                <h3>۳. ضعف در «مهارت‌های نرم» و ارتباطی کارشناسان HSE</h3>
+                <p>گاهی اوقات کارشناسان HSE در <span class="highlight">«پلیس بازی»</span> گیر می‌کنند. وقتی رویکرد کارشناس صرفاً تذکر دادن، جریمه کردن و مچ‌گیری باشد، واحدهای دیگر گارد می‌گیرند.</p>
+                <p><strong>راه حل:</strong> HSE باید نقش <span class="highlight">«تسهیل‌گر» (Facilitator)</span> را ایفا کند. یعنی به جای اینکه فقط بگوید «این کار خطرناک است و ممنوع»، بگوید <span class="highlight">«چگونه می‌توانیم این کار را با رعایت ایمنی، سریع‌تر و بهتر انجام دهیم؟»</span></p>
+
+                <h3>۴. نبود حمایت قاطع از سمت مدیریت ارشد</h3>
+                <p>اگر مدیریت ارشد (CEO یا رئیس کارخانه) فقط در حرف بگوید <span class="highlight">«ایمنی اولویت است»</span> ولی در عمل، اولویتش <span class="highlight">«تولید به هر قیمت»</span> باشد، بقیه واحدها بلافاصله این پیام را دریافت می‌کنند.</p>
+                <p>وقتی واحد تولید بداند که اگر پروتکل ایمنی را دور بزند، مدیر ارشد از او بازخواست نمی‌کند (یا حتی تشویقش می‌کند)، واحد HSE عملاً قدرتی برای اجرا نخواهد داشت.</p>
+
+                <h3>۵. نگاه «بوروکراتیک» به HSE</h3>
+                <p>اگر واحد HSE فقط درگیر کاغذبازی، فرم پر کردن و بایگانی کردن چک‌لیست‌ها باشد و هیچ‌گاه از اتاقش بیرون نیاید تا مشکلات را در میدان ببیند، به مرور از بطن سازمان جدا می‌شود. واحدهای دیگر حس می‌کنند HSE از واقعیت‌های محیط کار بی‌خبر است و فقط می‌خواهد برای آن‌ها <span class="highlight">«دردسر اداری»</span> درست کند.</p>
+
+                <h3>✅ چطور این کمرنگی را از بین ببرید؟ (راهکارهای عملی)</h3>
+                <ul>
+                    <li><strong>زبانِ مدیریت را یاد بگیرید:</strong> به جای اینکه فقط از خطر بگویید، از <span class="highlight">«کاهش هزینه‌های ناشی از حوادث»</span> یا <span class="highlight">«افزایش بهره‌وری با ایمنی»</span> صحبت کنید.</li>
+                    <li><strong>تعاملات مثبت را پررنگ کنید:</strong> همیشه لازم نیست تذکر بدهید. اگر واحدی کاری را با رعایت ایمنی انجام داد، از آن‌ها در گروه قدردانی کنید (تشویق عمومی).</li>
+                    <li><strong>ایمنیِ مشارکتی:</strong> قبل از تغییر یک دستورالعمل، از کارکنان و مسئولان واحدهای دیگر نظرخواهی کنید. وقتی آن‌ها در تصمیم‌گیری دخیل باشند، خودشان مجری ایمنی می‌شوند.</li>
+                    <li><strong>شفاف‌سازی واقعیت:</strong> گزارش‌های ماهانه خود را به جای جداول خشک، به صورت <span class="highlight">«اینفوگرافیک»</span> و نتایج ملموس بنویسید (مثلاً: «با این اقدام ایمنی، توانستیم ساعت‌های مفیدِ کاری را در فلان واحد ۱۵٪ افزایش دهیم»).</li>
+                </ul>
+
+                <button class="back-link" onclick="showPage('publicPage')" style="margin-top: 30px; display: block;">← بازگشت</button>
+            </div>
+        </div>
+
+        <!-- ===== ADMIN PAGE ===== -->
+        <div class="page" id="adminPage">
+            <div class="admin-container">
+                <div class="safety-banner">⚙️ پنل مدیریت سیستم HSE</div>
+                <h2 style="text-align: center; color: var(--gold-dark); margin-bottom: 30px;">مدیریت کاربران</h2>
+                <div class="admin-tabs">
+                    <div class="admin-tab active" onclick="showAdminUsers()">مدیران (۵ کاربر)</div>
+                    <div class="admin-tab" onclick="showExpertUsers()">کارشناسان (۱۵ کاربر)</div>
+                </div>
+                <div class="users-grid" id="adminUsersGrid"></div>
+                <div class="users-grid" id="expertUsersGrid" style="display: none;"></div>
+                <button class="back-link" onclick="backToSelect()" style="margin: 50px auto; display: block; text-align: center; font-size: 18px;">↩️ بازگشت</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <!-- About Modal -->
+    <div class="modal-overlay" id="aboutModal">
+        <div class="modal-content">
+            <div style="text-align: center; margin-bottom: 25px;">
+                <h2 style="color: var(--gold-dark); font-size: 24px;">ℹ️ درباره سایت</h2>
+            </div>
+            <div style="color: #333; line-height: 1.9; text-align: justify;">
+                <p style="margin-bottom: 15px;">
+                    <strong>سیستم جامع مدیریت HSE</strong> یک پلتفرم پیشرفته برای مدیریت ایمنی، بهداشت و محیط زیست در صنعت معدن است.
+                </p>
+                <h3 style="color: var(--gold-dark); margin: 20px 0 12px 0; font-size: 18px; border-bottom: 2px solid var(--gold); padding-bottom: 8px;">🎯 ویژگی‌های اصلی:</h3>
+                <ul style="margin-right: 20px; margin-bottom: 15px;">
+                    <li>ثبت و پیگیری مغایرت‌های ایمنی با کد یکتا (1000-5000)</li>
+                    <li>سیستم تایید چند مرحله‌ای برای رفع مغایرت</li>
+                    <li>گزارش‌دهی هوشمند و نمودارهای تحلیلی</li>
+                    <li>مدیریت سطوح دسترسی کاربران</li>
+                    <li>تاریخ شمسی کامل</li>
+                    <li>خروجی Excel برای گزارش‌ها</li>
+                </ul>
+                <h3 style="color: var(--gold-dark); margin: 20px 0 12px 0; font-size: 18px; border-bottom: 2px solid var(--gold); padding-bottom: 8px;">👔 سطوح دسترسی:</h3>
+                <ul style="margin-right: 20px; margin-bottom: 15px;">
+                    <li><strong>مدیران:</strong> دسترسی کامل به گزارش‌ها و تایید نهایی</li>
+                    <li><strong>کارشناسان:</strong> ثبت مغایرت و پیگیری وضعیت</li>
+                </ul>
+                <p style="text-align: center; color: var(--gold-dark); font-weight: bold; margin-top: 20px;">
+                    🛡️ ایمنی، بهداشت و محیط زیست
+                </p>
+            </div>
+            <button class="close-modal" onclick="closeAbout()">بستن</button>
+        </div>
+    </div>
+
+    <script>
+        let currentUserType = '';
+        let currentUsername = '';
+        const ADMIN_USERNAME = 'vahidhb';
+        const ADMIN_PASSWORD = '3120317861';
+        let monthlyChartInstance = null;
+        let comparisonChartInstance = null;
+        let ciChartInstance = null;
+        let categoryChartInstance = null;
+        let currentYear = new Date().getFullYear();
+        let dateFilterFrom = null;
+        let dateFilterTo = null;
+        const monthNames = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+        const devices = ['دامپتراک1', 'دامپتراک2', 'دامپتراک3', 'دامپتراک4', 'لودر22', 'بلدوزر24', 'گریدر10', 'کمپرسی01', 'کمپرسی02', 'کمپرسی03'];
+
+        const checklistItems = [
+            "معاینه فنی و وضعیت کارکرد و صدای استاندارد",
+            "تجهیزات ایمنی و امدادی (کپسول اطفای حریق، جعبه کمک‌های اولیه،...)",
+            "عملکرد مناسب سیستم ترمز، پدال و سیستم باد (پنوماتیک)",
+            "عملکرد مناسب و صحت فرمان و نداشتن خلاصی فرمان",
+            "سلامت دیواره اتاق حمل مصالح و شوت بازدارنده",
+            "وضعیت صندلی اپراتور به لحاظ ارگونومی و تسلط به فعالیت",
+            "وضعیت سلامت حفاظ‌ها (نرده‌ها، پلکان، قسمت‌های متحرک و دوار و...)",
+            "وضعیت آینه‌ها، شیشه‌ها، برف‌پاک‌کن، آب‌پاش و...",
+            "وضعیت سیستم روشنایی (چراغ‌های جلو، چراغ‌های عقب و...)",
+            "وضعیت ایمنی مخزن گازوئیل و نشتی آن",
+            "سلامت لاستیک، رینگ، عاج و باد تایرها",
+            "وضعیت شاسی به لحاظ اتصالات و وضعیت مناسب بدنه",
+            "وضعیت سیستم سرمایشی و گرمایشی",
+            "عملکرد مناسب بوق، آلارم، آژیر دنده عقب (دیداری و شنیداری)",
+            "وضعیت اتاق کابین و عدم نگهداری وسایل اضافی",
+            "عملکرد اهرم‌ها و لیورهای کنترل، و لیور قفل‌کن"
+        ];
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function toGregorian(shamsiDate) {
+            const parts = shamsiDate.split('/');
+            if (parts.length !== 3) return null;
+            const jy = parseInt(parts[0]);
+            const jm = parseInt(parts[1]);
+            const jd = parseInt(parts[2]);
+            if (isNaN(jy) || isNaN(jm) || isNaN(jd)) return null;
+            try {
+                const g = jalaali.toGregorian(jy, jm, jd);
+                return new Date(g.gy, g.gm - 1, g.gd);
+            } catch (e) { return null; }
+        }
+
+        function toJalali(gDate) {
+            if (!gDate) return '';
+            const j = jalaali.toJalaali(gDate.getFullYear(), gDate.getMonth() + 1, gDate.getDate());
+            return `${j.jy}/${String(j.jm).padStart(2, '0')}/${String(j.jd).padStart(2, '0')}`;
+        }
+
+        function getTodayShamsi() {
+            return toJalali(new Date());
+        }
+
+        function validateShamsiDate(dateStr) {
+            const parts = dateStr.split('/');
+            if (parts.length !== 3) return false;
+            const jy = parseInt(parts[0]);
+            const jm = parseInt(parts[1]);
+            const jd = parseInt(parts[2]);
+            if (isNaN(jy) || isNaN(jm) || isNaN(jd)) return false;
+            if (jm < 1 || jm > 12 || jd < 1 || jd > 31) return false;
+            if (jy < 1300 || jy > 1500) return false;
+            return true;
+        }
+
+        function populateYearSelect() {
+            const select = document.getElementById('yearSelect');
+            select.innerHTML = '';
+            const currentJalali = jalaali.toJalaali(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate());
+            const currentJY = currentJalali.jy;
+            for (let i = currentJY - 4; i <= currentJY + 2; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                if (i === currentJY) option.selected = true;
+                select.appendChild(option);
+            }
+        }
+        populateYearSelect();
+
+        function changeYear() {
+            currentYear = parseInt(document.getElementById('yearSelect').value);
+            loadPerformance();
+        }
+
+        function applyDateFilter() {
+            const from = document.getElementById('dateFrom').value;
+            const to = document.getElementById('dateTo').value;
+            if (!validateShamsiDate(from) || !validateShamsiDate(to)) {
+                alert('لطفاً تاریخ‌های معتبر شمسی وارد کنید (فرمت: yyyy/mm/dd)');
+                return;
+            }
+            dateFilterFrom = from;
+            dateFilterTo = to;
+            showToast('✅ فیلتر تاریخ اعمال شد');
+            loadPerformance();
+        }
+
+        function resetDateFilter() {
+            dateFilterFrom = null;
+            dateFilterTo = null;
+            document.getElementById('dateFrom').value = '';
+            document.getElementById('dateTo').value = '';
+            showToast('❌ فیلتر تاریخ پاک شد');
+            loadPerformance();
+        }
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (pageId === 'pendingAnomalies') loadPendingAnomalies();
+            if (pageId === 'resolvedAnomalies') loadResolvedAnomalies();
+            if (pageId === 'performance') loadPerformance();
+            if (pageId === 'approvals') loadApprovals();
+            if (pageId === 'resolveAnomaly') {
+                loadManagers();
+                loadUserPendingAnomalies();
+            }
+            if (pageId === 'checklistHistory') loadChecklistHistory();
+            if (pageId === 'registerAnomaly') {
+                document.getElementById('anomalyDate').value = getTodayShamsi();
+            }
+            if (pageId === 'nearMissRegister') {
+                document.getElementById('nearMissDate').value = getTodayShamsi();
+            }
+            if (pageId === 'rewardRegister') {
+                document.getElementById('rewardDate').value = getTodayShamsi();
+            }
+            if (pageId === 'penaltyRegister') {
+                document.getElementById('penaltyDate').value = getTodayShamsi();
+            }
+            if (pageId === 'checklistPage') {
+                initChecklistItems();
+                document.getElementById('checklistDate').value = getTodayShamsi();
+            }
+        }
+
+        function selectUserType(type) {
+            currentUserType = type;
+            showPage('loginPage');
+            document.getElementById('loginTypeBadge').textContent = type === 'admin' ? '👔 مدیر' : '👷 کارشناس';
+            document.getElementById('errorMsg').style.display = 'none';
+            document.getElementById('usernameError').style.display = 'none';
+        }
+
+        function openAdminPanel() {
+            const username = prompt('لطفاً نام کاربری مدیر را وارد کنید:');
+            if (username !== ADMIN_USERNAME) {
+                alert('نام کاربری اشتباه است!');
+                return;
+            }
+            const pass = prompt('لطفاً رمز عبور را وارد کنید:');
+            if (pass !== ADMIN_PASSWORD) {
+                alert('رمز عبور اشتباه است!');
+                return;
+            }
+            showPage('adminPage');
+        }
+
+        function backToSelect() {
+            showPage('selectPage');
+            document.getElementById('password').value = '';
+            document.getElementById('errorMsg').style.display = 'none';
+            document.getElementById('usernameError').style.display = 'none';
+        }
+
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById('password');
+            const toggleBtn = document.querySelector('.toggle-password');
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleBtn.textContent = '🙈';
+            } else {
+                passwordInput.type = 'password';
+                toggleBtn.textContent = '👁️';
+            }
+        }
+
+        function validateUsername(username) {
+            const regex = /^[a-zA-Z]+$/;
+            return regex.test(username);
+        }
+
+        function createUserForms() {
+            const adminGrid = document.getElementById('adminUsersGrid');
+            adminGrid.innerHTML = '';
+            for (let i = 1; i <= 5; i++) {
+                adminGrid.innerHTML += createUserFormHTML('admin', i);
+            }
+            const expertGrid = document.getElementById('expertUsersGrid');
+            expertGrid.innerHTML = '';
+            for (let i = 1; i <= 15; i++) {
+                expertGrid.innerHTML += createUserFormHTML('user', i);
+            }
+        }
+
+        function createUserFormHTML(type, num) {
+            const title = type === 'admin' ? 'مدیر' : 'کارشناس';
+            return `
+                <div class="user-form">
+                    <h3>👤 ${title} ${num}</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>نام کاربری (فقط حروف انگلیسی):</label>
+                            <input type="text" id="${type}${num}_username" placeholder="نام کاربری" onblur="validateUserInput('${type}', ${num})">
+                            <p class="validation-error" id="${type}${num}_error">فقط حروف انگلیسی مجاز است</p>
+                        </div>
+                        <div class="form-group">
+                            <label>رمز عبور:</label>
+                            <input type="password" id="${type}${num}_password" placeholder="رمز عبور">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>نام:</label>
+                            <input type="text" id="${type}${num}_fname" placeholder="نام">
+                        </div>
+                        <div class="form-group">
+                            <label>نام خانوادگی:</label>
+                            <input type="text" id="${type}${num}_lname" placeholder="نام خانوادگی">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>سمت:</label>
+                            <input type="text" id="${type}${num}_position" placeholder="سمت">
+                        </div>
+                        <div class="form-group">
+                            <label>کد پرسنلی:</label>
+                            <input type="text" id="${type}${num}_code" placeholder="کد پرسنلی">
+                        </div>
+                    </div>
+                    <button class="save-btn" onclick="saveUser('${type}', ${num})">💾 ذخیره ${title} ${num}</button>
+                </div>
+            `;
+        }
+        createUserForms();
+
+        function validateUserInput(type, num) {
+            const username = document.getElementById(`${type}${num}_username`).value;
+            const errorEl = document.getElementById(`${type}${num}_error`);
+            if (username && !validateUsername(username)) {
+                errorEl.style.display = 'block';
+            } else {
+                errorEl.style.display = 'none';
+            }
+        }
+
+        function showAdminUsers() {
+            document.querySelectorAll('.admin-tab')[0].classList.add('active');
+            document.querySelectorAll('.admin-tab')[1].classList.remove('active');
+            document.getElementById('adminUsersGrid').style.display = 'grid';
+            document.getElementById('expertUsersGrid').style.display = 'none';
+        }
+
+        function showExpertUsers() {
+            document.querySelectorAll('.admin-tab')[0].classList.remove('active');
+            document.querySelectorAll('.admin-tab')[1].classList.add('active');
+            document.getElementById('adminUsersGrid').style.display = 'none';
+            document.getElementById('expertUsersGrid').style.display = 'grid';
+        }
+
+        function saveUser(type, num) {
+            const username = document.getElementById(`${type}${num}_username`).value.trim();
+            const password = document.getElementById(`${type}${num}_password`).value;
+            if (!validateUsername(username)) {
+                alert('نام کاربری باید فقط شامل حروف انگلیسی باشد!');
+                document.getElementById(`${type}${num}_error`).style.display = 'block';
+                return;
+            }
+            if (!username || !password) {
+                alert('لطفاً نام کاربری و رمز عبور را وارد کنید!');
+                return;
+            }
+            let users = JSON.parse(localStorage.getItem('hseUsers') || '[]');
+            const existingUser = users.find(u => u.username === username && u.type !== type);
+            if (existingUser) {
+                alert('این نام کاربری قبلاً برای نوع کاربری دیگری ثبت شده است!');
+                return;
+            }
+            const user = {
+                type: type,
+                username: username,
+                password: password,
+                fname: document.getElementById(`${type}${num}_fname`).value,
+                lname: document.getElementById(`${type}${num}_lname`).value,
+                position: document.getElementById(`${type}${num}_position`).value,
+                code: document.getElementById(`${type}${num}_code`).value
+            };
+            users = users.filter(u => !(u.username === username && u.type === type));
+            users.push(user);
+            localStorage.setItem('hseUsers', JSON.stringify(users));
+            const title = type === 'admin' ? 'مدیر' : 'کارشناس';
+            showToast(`${title} ${num} با موفقیت ذخیره شد!`);
+            document.getElementById(`${type}${num}_username`).value = '';
+            document.getElementById(`${type}${num}_password`).value = '';
+            document.getElementById(`${type}${num}_fname`).value = '';
+            document.getElementById(`${type}${num}_lname`).value = '';
+            document.getElementById(`${type}${num}_position`).value = '';
+            document.getElementById(`${type}${num}_code`).value = '';
+        }
+
+        function openAbout() {
+            document.getElementById('aboutModal').classList.add('show');
+        }
+
+        function closeAbout() {
+            document.getElementById('aboutModal').classList.remove('show');
+        }
+
+        document.getElementById('aboutModal').addEventListener('click', function(e) {
+            if (e.target === this) closeAbout();
+        });
+
+        function checkLogin() {
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value;
+            if (!validateUsername(user)) {
+                document.getElementById('usernameError').style.display = 'block';
+                document.getElementById('errorMsg').style.display = 'none';
+                return;
+            } else {
+                document.getElementById('usernameError').style.display = 'none';
+            }
+            const users = JSON.parse(localStorage.getItem('hseUsers') || '[]');
+            const found = users.find(u => {
+                return u.username === user && u.password === pass && u.type === currentUserType;
+            });
+            if (found) {
+                currentUsername = user;
+                goToMainPage();
+            } else {
+                document.getElementById('errorMsg').textContent = 'نام کاربری یا رمز عبور اشتباه است!';
+                document.getElementById('errorMsg').style.display = 'block';
+            }
+        }
+
+        function goToMainPage() {
+            if (document.getElementById('rememberMe').checked) {
+                localStorage.setItem('savedUsername', document.getElementById('username').value);
+            }
+            document.getElementById('welcomeTitle').textContent = `پنل کاربری - ${currentUsername}`;
+            showPage('mainPage');
+
+            const menuGrid = document.getElementById('mainMenuGrid');
+            menuGrid.innerHTML = '';
+
+            if (currentUserType === 'admin') {
+                // Admin menu items
+                menuGrid.innerHTML += `
+                    <div class="menu-box" onclick="showPage('registerAnomaly')">
+                        <span class="icon">➕</span>
+                        <span>ثبت مغایرت جدید</span>
+                    </div>
+                    <div class="menu-box" onclick="showPage('resolveAnomaly')">
+                        <span class="icon">✓</span>
+                        <span>ثبت رفع مغایرت</span>
+                    </div>
+                    <div class="menu-box" onclick="showPage('pendingAnomalies')">
+                        <span class="icon">⏳</span>
+                        <span>مغایرت‌های رفع نشده</span>
+                    </div>
+                    <div class="menu-box" onclick="showPage('resolvedAnomalies')">
+                        <span class="icon">✅</span>
+                        <span>مغایرت‌های رفع شده</span>
+                    </div>
+                    <div class="menu-box" onclick="showPage('nearMissRegister')">
+                        <span class="icon">⚠️</span>
+                        <span>ثبت شبه حادثه</span>
+                    </div>
+                    <div class="menu-box" onclick="showPage('rewardRegister')">
+                        <span class="icon">🏆</span>
+                        <span>ثبت تشویق</span>
+                    </div>
+                    <div class="menu-box" onclick="showPage('penaltyRegister')">
+                        <span class="icon">⚠️</span>
+                        <span>ثبت اخطار</span>
+                    </div>
+                    <div class="menu-box" onclick="showPage('approvals')">
+                        <span class="icon">📋</span>
+                        <span>تاییدیه‌های رفع مغایرت</span>
+                    </div>
+                    <div class="menu-box full-width" onclick="showPage('performance')">
+                        <span class="icon">📊</span>
+                        <span>گزارش عملکرد</span>
+                    </div>
+                `;
+            } else {
+                // User menu items
+                menuGrid.innerHTML += `
+                    <div class="menu-box" onclick="showPage('registerAnomaly')">
+                        <span class="icon">➕</span>
+                        <span>ثبت مغایرت جدید</span>
+                    </div>
+                    <div class="menu-box" onclick="showPage('resolveAnomaly')">
+                        <span class="icon">✓</span>
+                        <span>ثبت رفع مغایرت</span>
+                    </div>
+                    <div class="menu-box" onclick="showPage('pendingAnomalies')">
+                        <span class="icon">⏳</span>
+                        <span>مغایرت‌های رفع نشده</span>
+                    </div>
+                    <div class="menu-box" onclick="showPage('resolvedAnomalies')">
+                        <span class="icon">✅</span>
+                        <span>مغایرت‌های رفع شده</span>
+                    </div>
+                    <div class="menu-box full-width" onclick="showPage('performance')">
+                        <span class="icon">📊</span>
+                        <span>گزارش عملکرد</span>
+                    </div>
+                `;
+            }
+
+            // Add checklist menu for all
+            menuGrid.innerHTML += `
+                <div class="menu-box" onclick="initChecklistItems(); document.getElementById('checklistDate').value = getTodayShamsi(); showPage('checklistPage');">
+                    <span class="icon">📋</span>
+                    <span>چک لیست بازرسی</span>
+                </div>
+                <div class="menu-box" onclick="loadChecklistHistory(); showPage('checklistHistory');">
+                    <span class="icon">📚</span>
+                    <span>تاریخچه چک لیست‌ها</span>
+                </div>
+            `;
+
+            if (currentUserType === 'admin') {
+                menuGrid.innerHTML += `
+                    <div class="menu-box full-width" onclick="showPage('ciChartPage'); setTimeout(loadCIChecklistChart, 100);">
+                        <span class="icon">📊</span>
+                        <span>نمودار شاخص انطباق (CI)</span>
+                    </div>
+                `;
+            }
+
+            // Add Public menu for all
+            menuGrid.innerHTML += `
+                <div class="menu-box full-width" onclick="showPage('publicPage')" style="background: rgba(51, 181, 229, 0.1); border-color: var(--info-blue); color: var(--info-blue);">
+                    <span class="icon">🌍</span>
+                    <span>بخش عمومی</span>
+                </div>
+            `;
+        }
+
+        function logout() {
+            currentUsername = '';
+            showPage('selectPage');
+            document.getElementById('password').value = '';
+            document.getElementById('errorMsg').style.display = 'none';
+            document.getElementById('usernameError').style.display = 'none';
+        }
+
+        window.onload = function() {
+            const saved = localStorage.getItem('savedUsername');
+            if (saved) document.getElementById('username').value = saved;
+        };
+
+        function generateAnomalyCode() {
+            let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+            let usedCodes = anomalies.map(a => a.code);
+            let availableCodes = [];
+            for (let i = 1000; i <= 5000; i++) {
+                if (!usedCodes.includes(i)) availableCodes.push(i);
+            }
+            if (availableCodes.length === 0) {
+                alert('ظرفیت کدهای مغایرت تکمیل شده است!');
+                return null;
+            }
+            const randomIndex = Math.floor(Math.random() * availableCodes.length);
+            return availableCodes[randomIndex];
+        }
+
+        function submitAnomaly() {
+            const date = document.getElementById('anomalyDate').value;
+            const category = document.getElementById('anomalyCategory').value;
+            const device = document.getElementById('anomalyDevice').value;
+            const location = document.getElementById('anomalyLocation').value;
+            const desc = document.getElementById('anomalyDesc').value;
+            if (!validateShamsiDate(date)) {
+                alert('لطفاً تاریخ معتبر شمسی وارد کنید (فرمت: yyyy/mm/dd)');
+                return;
+            }
+            if (!category || !device || !location || !desc) {
+                alert('لطفاً تمام فیلدها را پر کنید!');
+                return;
+            }
+            const code = generateAnomalyCode();
+            if (!code) return;
+            const anomaly = {
+                code: code,
+                date: date,
+                category: category,
+                categoryName: document.getElementById('anomalyCategory').options[document.getElementById('anomalyCategory').selectedIndex].text,
+                device: device,
+                location: location,
+                description: desc,
+                username: currentUsername,
+                status: 'pending',
+                createdAt: new Date().toISOString(),
+                createdAtShamsi: getTodayShamsi()
+            };
+            let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+            anomalies.push(anomaly);
+            localStorage.setItem('hseAnomalies', JSON.stringify(anomalies));
+            document.getElementById('generatedCode').textContent = code;
+            document.getElementById('codeDisplay').classList.add('show');
+            document.getElementById('anomalyDate').value = '';
+            document.getElementById('anomalyCategory').value = '';
+            document.getElementById('anomalyDevice').value = '';
+            document.getElementById('anomalyLocation').value = '';
+            document.getElementById('anomalyDesc').value = '';
+        }
+
+        function codeSeen() {
+            document.getElementById('codeDisplay').classList.remove('show');
+            showToast('کد مغایرت ثبت شد');
+        }
+
+        // ==================== NEAR MISS FUNCTIONS ====================
+
+        function submitNearMiss() {
+            const fname = document.getElementById('nearMissFName').value.trim();
+            const lname = document.getElementById('nearMissLName').value.trim();
+            const code = document.getElementById('nearMissCode').value.trim();
+            const date = document.getElementById('nearMissDate').value;
+            const location = document.getElementById('nearMissLocation').value.trim();
+            const desc = document.getElementById('nearMissDesc').value.trim();
+            const severity = document.getElementById('nearMissSeverity').value;
+
+            if (!fname || !lname || !code || !date || !location || !desc || !severity) {
+                alert('لطفاً تمام فیلدها را پر کنید!');
+                return;
+            }
+            if (!validateShamsiDate(date)) {
+                alert('لطفاً تاریخ معتبر شمسی وارد کنید!');
+                return;
+            }
+
+            const nearMiss = {
+                id: Date.now(),
+                fname: fname,
+                lname: lname,
+                code: code,
+                date: date,
+                location: location,
+                description: desc,
+                severity: severity,
+                severityName: document.getElementById('nearMissSeverity').options[document.getElementById('nearMissSeverity').selectedIndex].text,
+                username: currentUsername,
+                createdAt: new Date().toISOString(),
+                createdAtShamsi: getTodayShamsi()
+            };
+
+            let nearMisses = JSON.parse(localStorage.getItem('hseNearMisses') || '[]');
+            nearMisses.push(nearMiss);
+            localStorage.setItem('hseNearMisses', JSON.stringify(nearMisses));
+
+            showToast('✅ شبه حادثه با موفقیت ثبت شد');
+            document.getElementById('nearMissFName').value = '';
+            document.getElementById('nearMissLName').value = '';
+            document.getElementById('nearMissCode').value = '';
+            document.getElementById('nearMissLocation').value = '';
+            document.getElementById('nearMissDesc').value = '';
+            document.getElementById('nearMissSeverity').value = '';
+        }
+
+        function loadNearMissDisplay() {
+            const list = document.getElementById('nearMissList');
+            list.innerHTML = '';
+
+            let nearMisses = JSON.parse(localStorage.getItem('hseNearMisses') || '[]');
+
+            if (nearMisses.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">شبه حادثه‌ای ثبت نشده است</p>';
+                showPage('nearMissDisplay');
+                return;
+            }
+
+            nearMisses.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+            nearMisses.forEach(nm => {
+                let severityColor = nm.severity === 'high' ? '#e74c3c' : (nm.severity === 'medium' ? '#f39c12' : '#2ecc71');
+                list.innerHTML += `
+                    <div class="display-card" style="border-color: ${severityColor};">
+                        <div class="card-header">
+                            <span class="card-badge" style="background: ${severityColor};">${nm.severityName}</span>
+                            <span style="color: #888; font-size: 13px;">${nm.date}</span>
+                        </div>
+                        <div class="card-details">
+                            <p><strong>👤 نام:</strong> ${nm.fname} ${nm.lname}</p>
+                            <p><strong>🆔 کد پرسنلی:</strong> ${nm.code}</p>
+                            <p><strong>📍 مکان:</strong> ${nm.location}</p>
+                            <p><strong>📝 شرح:</strong> ${nm.description}</p>
+                            <p><strong>👤 ثبت کننده:</strong> ${nm.username}</p>
+                        </div>
+                    </div>
+                `;
+            });
+
+            showPage('nearMissDisplay');
+        }
+
+        // ==================== REWARD & PENALTY FUNCTIONS ====================
+
+        function submitReward() {
+            const name = document.getElementById('rewardName').value.trim();
+            const code = document.getElementById('rewardCode').value.trim();
+            const date = document.getElementById('rewardDate').value;
+            const unit = document.getElementById('rewardUnit').value.trim();
+            const desc = document.getElementById('rewardDesc').value.trim();
+
+            if (!name || !code || !date || !unit || !desc) {
+                alert('لطفاً تمام فیلدها را پر کنید!');
+                return;
+            }
+            if (!validateShamsiDate(date)) {
+                alert('لطفاً تاریخ معتبر شمسی وارد کنید!');
+                return;
+            }
+
+            const reward = {
+                id: Date.now(),
+                type: 'reward',
+                name: name,
+                code: code,
+                date: date,
+                unit: unit,
+                description: desc,
+                username: currentUsername,
+                createdAt: new Date().toISOString(),
+                createdAtShamsi: getTodayShamsi()
+            };
+
+            let rewards = JSON.parse(localStorage.getItem('hseRewards') || '[]');
+            rewards.push(reward);
+            localStorage.setItem('hseRewards', JSON.stringify(rewards));
+
+            showToast('✅ تشویق با موفقیت ثبت شد');
+            document.getElementById('rewardName').value = '';
+            document.getElementById('rewardCode').value = '';
+            document.getElementById('rewardUnit').value = '';
+            document.getElementById('rewardDesc').value = '';
+        }
+
+        function submitPenalty() {
+            const name = document.getElementById('penaltyName').value.trim();
+            const code = document.getElementById('penaltyCode').value.trim();
+            const date = document.getElementById('penaltyDate').value;
+            const unit = document.getElementById('penaltyUnit').value.trim();
+            const desc = document.getElementById('penaltyDesc').value.trim();
+
+            if (!name || !code || !date || !unit || !desc) {
+                alert('لطفاً تمام فیلدها را پر کنید!');
+                return;
+            }
+            if (!validateShamsiDate(date)) {
+                alert('لطفاً تاریخ معتبر شمسی وارد کنید!');
+                return;
+            }
+
+            const penalty = {
+                id: Date.now(),
+                type: 'penalty',
+                name: name,
+                code: code,
+                date: date,
+                unit: unit,
+                description: desc,
+                username: currentUsername,
+                createdAt: new Date().toISOString(),
+                createdAtShamsi: getTodayShamsi()
+            };
+
+            let penalties = JSON.parse(localStorage.getItem('hseRewards') || '[]');
+            penalties.push(penalty);
+            localStorage.setItem('hseRewards', JSON.stringify(penalties));
+
+            showToast('⚠️ اخطار با موفقیت ثبت شد');
+            document.getElementById('penaltyName').value = '';
+            document.getElementById('penaltyCode').value = '';
+            document.getElementById('penaltyUnit').value = '';
+            document.getElementById('penaltyDesc').value = '';
+        }
+
+        function loadRewardPenaltyDisplay() {
+            const list = document.getElementById('rewardPenaltyList');
+            list.innerHTML = '';
+
+            let items = JSON.parse(localStorage.getItem('hseRewards') || '[]');
+
+            if (items.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">موردی ثبت نشده است</p>';
+                showPage('rewardPenaltyDisplay');
+                return;
+            }
+
+            items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+            items.forEach(item => {
+                const isReward = item.type === 'reward';
+                const badgeColor = isReward ? '#00C851' : '#FF4444';
+                const badgeText = isReward ? '🏆 تشویق' : '⚠️ اخطار';
+
+                list.innerHTML += `
+                    <div class="display-card" style="border-color: ${badgeColor};">
+                        <div class="card-header">
+                            <span class="card-badge" style="background: ${badgeColor};">${badgeText}</span>
+                            <span style="color: #888; font-size: 13px;">${item.date}</span>
+                        </div>
+                        <div class="card-details">
+                            <p><strong>👤 نام:</strong> ${item.name}</p>
+                            <p><strong>🆔 کد پرسنلی:</strong> ${item.code}</p>
+                            <p><strong>🏢 واحد:</strong> ${item.unit}</p>
+                            <p><strong>📝 شرح:</strong> ${item.description}</p>
+                            <p><strong>👤 ثبت کننده:</strong> ${item.username}</p>
+                        </div>
+                    </div>
+                `;
+            });
+
+            showPage('rewardPenaltyDisplay');
+        }
+
+        // ==================== CHECKLIST FUNCTIONS ====================
+
+        function initChecklistItems() {
+            const tbody = document.getElementById('checklistItems');
+            tbody.innerHTML = '';
+
+            checklistItems.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.style.borderBottom = '1px solid rgba(255,215,0,0.3)';
+                row.innerHTML = `
+                    <td style="padding: 12px 15px; color: #333; font-weight: bold;">${index + 1}. ${item}</td>
+                    <td style="padding: 12px; text-align: center;">
+                        <input type="checkbox" class="check-c" data-index="${index}" onchange="updateChecklistCounts()" 
+                               style="width: 24px; height: 24px; cursor: pointer;">
+                    </td>
+                    <td style="padding: 12px; text-align: center;">
+                        <input type="checkbox" class="check-nc" data-index="${index}" onchange="updateChecklistCounts()" 
+                               style="width: 24px; height: 24px; cursor: pointer;">
+                    </td>
+                    <td style="padding: 12px; text-align: center;">
+                        <input type="checkbox" class="check-na" data-index="${index}" onchange="updateChecklistCounts()" 
+                               style="width: 24px; height: 24px; cursor: pointer;">
+                    </td>
+                    <td style="padding: 12px; text-align: center;">
+                        <input type="text" class="code-input" id="code_${index}" placeholder="کد" maxlength="4">
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateChecklistCounts() {
+            let c = 0, nc = 0, na = 0;
+            document.querySelectorAll('.check-c:checked').forEach(() => c++);
+            document.querySelectorAll('.check-nc:checked').forEach(() => nc++);
+            document.querySelectorAll('.check-na:checked').forEach(() => na++);
+            document.getElementById('cValue').value = c;
+            document.getElementById('ncValue').value = nc;
+            document.getElementById('naValue').value = na;
+            calculateCI();
+        }
+
+        function calculateCI() {
+            const c = parseInt(document.getElementById('cValue').value) || 0;
+            const nc = parseInt(document.getElementById('ncValue').value) || 0;
+            const na = parseInt(document.getElementById('naValue').value) || 0;
+            const q = 16;
+            if (c + nc + na > q) {
+                alert('جمع C + NC + NA نمی‌تواند بیشتر از 16 باشد!');
+                return;
+            }
+            const applicable = q - na;
+            let ci = 0;
+            if (applicable > 0) ci = (c / applicable) * 100;
+            document.getElementById('ciValue').textContent = ci.toFixed(2) + '%';
+            const ciElement = document.getElementById('ciValue');
+            if (ci >= 80) ciElement.style.color = 'var(--safe-green)';
+            else if (ci >= 60) ciElement.style.color = 'var(--warning-orange)';
+            else ciElement.style.color = 'var(--danger-red)';
+        }
+
+        function submitChecklist() {
+            const project = document.getElementById('checklistProject').value.trim();
+            const plate = document.getElementById('checklistPlate').value;
+            const operator = document.getElementById('checklistOperator').value.trim();
+            const date = document.getElementById('checklistDate').value;
+            if (!project || !plate || !operator || !date) {
+                alert('لطفاً تمام فیلدهای اطلاعات اصلی را پر کنید!');
+                return;
+            }
+            if (!validateShamsiDate(date)) {
+                alert('لطفاً تاریخ معتبر شمسی وارد کنید!');
+                return;
+            }
+            const c = parseInt(document.getElementById('cValue').value) || 0;
+            const nc = parseInt(document.getElementById('ncValue').value) || 0;
+            const na = parseInt(document.getElementById('naValue').value) || 0;
+            if (c + nc + na !== 16) {
+                alert('لطفاً تمام 16 آیتم را علامت‌گذاری کنید! (جمع C + NC + NA باید 16 باشد)');
+                return;
+            }
+            const items = [];
+            checklistItems.forEach((item, index) => {
+                let status = '';
+                if (document.querySelector(`.check-c[data-index="${index}"]:checked`)) status = 'C';
+                else if (document.querySelector(`.check-nc[data-index="${index}"]:checked`)) status = 'NC';
+                else if (document.querySelector(`.check-na[data-index="${index}"]:checked`)) status = 'NA';
+                const code = document.getElementById(`code_${index}`).value || '';
+                items.push({ item: item, status: status, code: code });
+            });
+            const applicable = 16 - na;
+            const ci = applicable > 0 ? ((c / applicable) * 100).toFixed(2) : 0;
+            const checklist = {
+                id: Date.now(),
+                project: project,
+                plate: plate,
+                operator: operator,
+                date: date,
+                username: currentUsername,
+                items: items,
+                q: 16,
+                c: c,
+                nc: nc,
+                na: na,
+                ci: parseFloat(ci),
+                createdAt: new Date().toISOString(),
+                createdAtShamsi: getTodayShamsi()
+            };
+            let checklists = JSON.parse(localStorage.getItem('hseChecklists') || '[]');
+            checklists.push(checklist);
+            localStorage.setItem('hseChecklists', JSON.stringify(checklists));
+            showToast(`چک لیست ثبت شد! CI: ${ci}%`);
+            document.getElementById('checklistProject').value = '';
+            document.getElementById('checklistPlate').value = '';
+            document.getElementById('checklistOperator').value = '';
+            document.getElementById('checklistDate').value = '';
+            document.getElementById('cValue').value = 0;
+            document.getElementById('ncValue').value = 0;
+            document.getElementById('naValue').value = 0;
+            document.getElementById('ciValue').textContent = '0%';
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.querySelectorAll('.code-input').forEach(inp => inp.value = '');
+            showPage('checklistHistory');
+        }
+
+        function searchChecklists() {
+            const searchTerm = document.getElementById('checklistSearch').value.trim().toLowerCase();
+            loadChecklistHistory(searchTerm);
+        }
+
+        function loadChecklistHistory(searchTerm = '') {
+            const list = document.getElementById('checklistList');
+            list.innerHTML = '';
+            let checklists = JSON.parse(localStorage.getItem('hseChecklists') || '[]');
+            if (currentUserType === 'user') {
+                checklists = checklists.filter(c => c.username === currentUsername);
+            }
+            if (searchTerm) {
+                checklists = checklists.filter(c => 
+                    c.project.toLowerCase().includes(searchTerm) ||
+                    c.plate.toLowerCase().includes(searchTerm) ||
+                    c.operator.toLowerCase().includes(searchTerm)
+                );
+            }
+            checklists.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            if (checklists.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">چک لیستی یافت نشد</p>';
+                return;
+            }
+            checklists.forEach(checklist => {
+                const createdDate = new Date(checklist.createdAt);
+                const now = new Date();
+                const diffDays = (now - createdDate) / (1000 * 60 * 60 * 24);
+                const canEdit = diffDays <= 10 && checklist.username === currentUsername;
+                let ciColor = 'var(--safe-green)';
+                if (checklist.ci < 60) ciColor = 'var(--danger-red)';
+                else if (checklist.ci < 80) ciColor = 'var(--warning-orange)';
+                let editButtons = '';
+                if (canEdit) {
+                    editButtons = `
+                        <button onclick="editChecklist(${checklist.id})" style="padding: 10px 15px; background: var(--info-blue); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">✏️ ویرایش</button>
+                        <button onclick="deleteChecklist(${checklist.id})" style="padding: 10px 15px; background: var(--danger-red); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">🗑️ حذف</button>
+                    `;
+                } else if (diffDays > 10) {
+                    editButtons = `<span style="color: #888; font-size: 12px;">⏰ غیرقابل ویرایش (بیش از 10 روز)</span>`;
+                }
+                list.innerHTML += `
+                    <div class="anomaly-card" style="border-color: ${ciColor};">
+                        <div class="anomaly-header">
+                            <span class="anomaly-code" style="background: ${ciColor};">🚛 ${checklist.plate}</span>
+                            <span style="color: ${ciColor}; font-weight: bold; font-size: 18px;">CI: ${checklist.ci}%</span>
+                        </div>
+                        <div class="anomaly-details">
+                            <p><strong>🏗️ پروژه:</strong> ${checklist.project}</p>
+                            <p><strong>👤 اپراتور:</strong> ${checklist.operator}</p>
+                            <p><strong>📅 تاریخ:</strong> ${checklist.date}</p>
+                            <p><strong>👤 ثبت کننده:</strong> ${checklist.username}</p>
+                            <div style="margin-top: 15px; padding: 10px; background: rgba(255,215,0,0.1); border-radius: 8px;">
+                                <span style="color: var(--safe-green); font-weight: bold;">✓ C: ${checklist.c}</span> | 
+                                <span style="color: var(--danger-red); font-weight: bold;">✗ NC: ${checklist.nc}</span> | 
+                                <span style="color: var(--warning-orange); font-weight: bold;">− NA: ${checklist.na}</span>
+                            </div>
+                        </div>
+                        <div style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button onclick="viewChecklistDetail(${checklist.id})" style="flex: 1; padding: 10px; background: var(--gold); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">👁️ مشاهده جزئیات</button>
+                            ${editButtons}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function editChecklist(id) {
+            let checklists = JSON.parse(localStorage.getItem('hseChecklists') || '[]');
+            const checklist = checklists.find(c => c.id === id);
+            if (!checklist) return;
+            document.getElementById('checklistProject').value = checklist.project;
+            document.getElementById('checklistPlate').value = checklist.plate;
+            document.getElementById('checklistOperator').value = checklist.operator;
+            document.getElementById('checklistDate').value = checklist.date;
+            document.getElementById('cValue').value = checklist.c;
+            document.getElementById('ncValue').value = checklist.nc;
+            document.getElementById('naValue').value = checklist.na;
+            calculateCI();
+            checklist.items.forEach((item, index) => {
+                const cBox = document.querySelector(`.check-c[data-index="${index}"]`);
+                const ncBox = document.querySelector(`.check-nc[data-index="${index}"]`);
+                const naBox = document.querySelector(`.check-na[data-index="${index}"]`);
+                if (cBox) cBox.checked = item.status === 'C';
+                if (ncBox) ncBox.checked = item.status === 'NC';
+                if (naBox) naBox.checked = item.status === 'NA';
+                const codeInput = document.getElementById(`code_${index}`);
+                if (codeInput) codeInput.value = item.code || '';
+            });
+            checklists = checklists.filter(c => c.id !== id);
+            localStorage.setItem('hseChecklists', JSON.stringify(checklists));
+            showToast('چک لیست برای ویرایش بارگذاری شد');
+            showPage('checklistPage');
+        }
+
+        function viewChecklistDetail(id) {
+            let checklists = JSON.parse(localStorage.getItem('hseChecklists') || '[]');
+            const checklist = checklists.find(c => c.id === id);
+            if (!checklist) return;
+            let itemsHtml = '<table style="width: 100%; border-collapse: collapse; margin: 15px 0;">';
+            checklist.items.forEach((item, index) => {
+                let statusColor = item.status === 'C' ? 'var(--safe-green)' : (item.status === 'NC' ? 'var(--danger-red)' : 'var(--warning-orange)');
+                itemsHtml += `
+                    <tr style="border-bottom: 1px solid #ddd;">
+                        <td style="padding: 10px; width: 70%;">${index + 1}. ${item.item}</td>
+                        <td style="padding: 10px; text-align: center; color: ${statusColor}; font-weight: bold; font-size: 18px;">${item.status}</td>
+                        <td style="padding: 10px; text-align: center; font-size: 12px;">${item.code ? 'کد: ' + item.code : '-'}</td>
+                    </tr>
+                `;
+            });
+            itemsHtml += '</table>';
+            let ciColor = 'var(--safe-green)';
+            if (checklist.ci < 60) ciColor = 'var(--danger-red)';
+            else if (checklist.ci < 80) ciColor = 'var(--warning-orange)';
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay show';
+            modal.innerHTML = `
+                <div class="modal-content" style="max-width: 800px;">
+                    <h2 style="color: var(--gold-dark); text-align: center; margin-bottom: 20px;">📋 جزئیات چک لیست</h2>
+                    <div style="background: rgba(255,215,0,0.1); padding: 20px; border-radius: 15px; margin-bottom: 20px;">
+                        <p><strong>🏗️ پروژه:</strong> ${checklist.project}</p>
+                        <p><strong>🚛 پلاک:</strong> ${checklist.plate}</p>
+                        <p><strong>👤 اپراتور:</strong> ${checklist.operator}</p>
+                        <p><strong>📅 تاریخ:</strong> ${checklist.date}</p>
+                        <p><strong>👤 ثبت کننده:</strong> ${checklist.username}</p>
+                    </div>
+                    ${itemsHtml}
+                    <div style="text-align: center; margin-top: 20px; padding: 20px; background: rgba(0,200,81,0.1); border-radius: 15px; border: 3px solid ${ciColor};">
+                        <div style="font-size: 14px; color: #555;">شاخص انطباق (CI)</div>
+                        <div style="font-size: 48px; font-weight: 900; color: ${ciColor};">${checklist.ci}%</div>
+                        <div style="margin-top: 10px;">
+                            <span style="color: var(--safe-green);">C: ${checklist.c}</span> | 
+                            <span style="color: var(--danger-red);">NC: ${checklist.nc}</span> | 
+                            <span style="color: var(--warning-orange);">NA: ${checklist.na}</span>
+                        </div>
+                    </div>
+                    <button class="close-modal" onclick="this.closest('.modal-overlay').remove()">بستن</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function deleteChecklist(id) {
+            if (!confirm('آیا از حذف این چک لیست اطمینان دارید؟')) return;
+            let checklists = JSON.parse(localStorage.getItem('hseChecklists') || '[]');
+            checklists = checklists.filter(c => c.id !== id);
+            localStorage.setItem('hseChecklists', JSON.stringify(checklists));
+            showToast('چک لیست حذف شد');
+            loadChecklistHistory();
+        }
+
+        function loadCIChecklistChart() {
+            const plate = document.getElementById('chartPlateSelect').value;
+            if (!plate) return;
+            let checklists = JSON.parse(localStorage.getItem('hseChecklists') || '[]');
+            let plateChecklists = checklists.filter(c => c.plate === plate);
+            plateChecklists.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+            const labels = plateChecklists.map(c => c.date);
+            const data = plateChecklists.map(c => c.ci);
+            const ctx = document.getElementById('ciChart').getContext('2d');
+            if (ciChartInstance) ciChartInstance.destroy();
+            ciChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: `شاخص انطباق (CI) - ${plate}`,
+                        data: data,
+                        borderColor: '#FFD700',
+                        backgroundColor: 'rgba(255, 215, 0, 0.2)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#FFD700',
+                        pointBorderColor: '#FF8C00',
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: { font: { family: 'Vazirmatn', size: 14 }, color: '#333' }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) { return `CI: ${context.parsed.y}%`; }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                font: { family: 'Vazirmatn' },
+                                color: '#333',
+                                callback: function(value) { return value + '%'; }
+                            },
+                            grid: { color: 'rgba(255, 215, 0, 0.2)' },
+                            title: { display: true, text: 'شاخص انطباق (%)', font: { family: 'Vazirmatn', size: 14 } }
+                        },
+                        x: {
+                            ticks: { font: { family: 'Vazirmatn' }, color: '#333' },
+                            grid: { display: false },
+                            title: { display: true, text: 'تاریخ', font: { family: 'Vazirmatn', size: 14 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function loadManagers() {
+            const select = document.getElementById('managerSelect');
+            select.innerHTML = '<option value="">انتخاب کنید</option>';
+            let users = JSON.parse(localStorage.getItem('hseUsers') || '[]');
+            let managers = users.filter(u => u.type === 'admin');
+            managers.forEach(manager => {
+                const option = document.createElement('option');
+                option.value = manager.username;
+                option.textContent = `👔 ${manager.fname || ''} ${manager.lname || ''} (${manager.username})`;
+                select.appendChild(option);
+            });
+        }
+
+        function loadUserPendingAnomalies() {
+            const resultsDiv = document.getElementById('resolveSearchResults');
+            resultsDiv.innerHTML = '';
+            let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+            let userPending = anomalies.filter(a => a.username === currentUsername && a.status === 'pending');
+            if (userPending.length === 0) {
+                resultsDiv.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">مغایرت رفع نشده‌ای یافت نشد</p>';
+                return;
+            }
+            let html = '<h4 style="color: var(--gold-dark); margin-bottom: 15px;">🔴 مغایرت‌های قابل رفع شما:</h4>';
+            html += '<div style="display: grid; gap: 10px;">';
+            userPending.forEach(anomaly => {
+                html += `
+                    <div style="background: rgba(255,215,0,0.1); border: 2px solid var(--gold); border-radius: 10px; padding: 15px; cursor: pointer;" 
+                         onclick="selectAnomalyForResolve(${anomaly.code})">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-weight: bold; color: var(--gold-dark);">کد: ${anomaly.code}</span>
+                            <span style="font-size: 12px; color: #666;">${anomaly.device}</span>
+                        </div>
+                        <div style="margin-top: 8px; color: #555; font-size: 13px;">
+                            📍 ${anomaly.location} | 📅 ${anomaly.date}
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            resultsDiv.innerHTML = html;
+        }
+
+        function selectAnomalyForResolve(code) {
+            document.getElementById('resolveCode').value = code;
+            document.getElementById('resolveSearchResults').innerHTML = `<p style="color: var(--safe-green); font-weight: bold;">✅ کد ${code} انتخاب شد</p>`;
+        }
+
+        function searchAnomalies(type) {
+            if (type === 'resolve') {
+                const searchTerm = document.getElementById('resolveSearch').value.trim();
+                const resultsDiv = document.getElementById('resolveSearchResults');
+                if (!searchTerm) { loadUserPendingAnomalies(); return; }
+                let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+                let userPending = anomalies.filter(a => 
+                    a.username === currentUsername && a.status === 'pending' &&
+                    (a.code.toString().includes(searchTerm) || a.device.includes(searchTerm) || a.location.includes(searchTerm))
+                );
+                if (userPending.length === 0) {
+                    resultsDiv.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">نتیجه‌ای یافت نشد</p>';
+                    return;
+                }
+                let html = '<h4 style="color: var(--gold-dark); margin-bottom: 15px;">🔍 نتایج جستجو:</h4>';
+                html += '<div style="display: grid; gap: 10px;">';
+                userPending.forEach(anomaly => {
+                    html += `
+                        <div style="background: rgba(255,215,0,0.1); border: 2px solid var(--gold); border-radius: 10px; padding: 15px; cursor: pointer;" 
+                             onclick="selectAnomalyForResolve(${anomaly.code})">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-weight: bold; color: var(--gold-dark);">کد: ${anomaly.code}</span>
+                                <span style="font-size: 12px; color: #666;">${anomaly.device}</span>
+                            </div>
+                            <div style="margin-top: 8px; color: #555; font-size: 13px;">
+                                📍 ${anomaly.location} | 📅 ${anomaly.date}
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                resultsDiv.innerHTML = html;
+            }
+        }
+
+        function showFileName(input) {
+            if (input.files && input.files[0]) {
+                document.getElementById('fileLabel').textContent = '📷 ' + input.files[0].name;
+            }
+        }
+
+        function submitResolve() {
+            const code = parseInt(document.getElementById('resolveCode').value);
+            const manager = document.getElementById('managerSelect').value;
+            const desc = document.getElementById('resolveDesc').value;
+            const imageInput = document.getElementById('resolveImage');
+            if (!code || !manager || !desc) {
+                alert('لطفاً کد مغایرت، مدیر و توضیحات را وارد کنید!');
+                return;
+            }
+            let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+            const anomalyIndex = anomalies.findIndex(a => a.code === code && a.username === currentUsername);
+            if (anomalyIndex === -1) {
+                alert('مغایرت با این کد یافت نشد یا متعلق به شما نیست!');
+                return;
+            }
+            if (anomalies[anomalyIndex].status !== 'pending') {
+                alert('این مغایرت قبلاً در دست بررسی یا رفع شده است!');
+                return;
+            }
+            let imageData = null;
+            if (imageInput.files && imageInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imageData = e.target.result;
+                    saveResolveRequest(code, manager, desc, imageData);
+                };
+                reader.readAsDataURL(imageInput.files[0]);
+            } else {
+                saveResolveRequest(code, manager, desc, null);
+            }
+        }
+
+        function saveResolveRequest(code, manager, desc, imageData) {
+            let requests = JSON.parse(localStorage.getItem('hseResolveRequests') || '[]');
+            requests.push({
+                code: code,
+                manager: manager,
+                description: desc,
+                image: imageData,
+                username: currentUsername,
+                submittedAt: new Date().toISOString(),
+                status: 'waiting'
+            });
+            localStorage.setItem('hseResolveRequests', JSON.stringify(requests));
+            let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+            const index = anomalies.findIndex(a => a.code === code);
+            if (index !== -1) {
+                anomalies[index].status = 'waiting';
+                localStorage.setItem('hseAnomalies', JSON.stringify(anomalies));
+            }
+            showToast('درخواست رفع مغایرت ارسال شد');
+            document.getElementById('resolveCode').value = '';
+            document.getElementById('resolveSearch').value = '';
+            document.getElementById('managerSelect').value = '';
+            document.getElementById('resolveDesc').value = '';
+            document.getElementById('resolveImage').value = '';
+            document.getElementById('fileLabel').textContent = '📷 برای انتخاب تصویر کلیک کنید';
+            document.getElementById('resolveSearchResults').innerHTML = '';
+            loadUserPendingAnomalies();
+        }
+
+        function searchPendingAnomalies() {
+            const searchTerm = document.getElementById('pendingSearch').value.trim().toLowerCase();
+            loadPendingAnomalies(searchTerm);
+        }
+
+        function loadPendingAnomalies(searchTerm = '') {
+            const list = document.getElementById('pendingList');
+            list.innerHTML = '';
+            let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+            let userAnomalies = anomalies.filter(a => a.username === currentUsername && (a.status === 'pending' || a.status === 'waiting'));
+            if (searchTerm) {
+                userAnomalies = userAnomalies.filter(a => 
+                    a.code.toString().includes(searchTerm) ||
+                    a.device.toLowerCase().includes(searchTerm) ||
+                    a.location.toLowerCase().includes(searchTerm)
+                );
+            }
+            if (userAnomalies.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">مغایرت رفع نشده‌ای یافت نشد</p>';
+                return;
+            }
+            userAnomalies.forEach(anomaly => {
+                const statusClass = anomaly.status === 'waiting' ? 'status-waiting' : 'status-pending';
+                const statusText = anomaly.status === 'waiting' ? '⏳ در انتظار تایید' : '🔴 رفع نشده';
+                list.innerHTML += `
+                    <div class="anomaly-card">
+                        <div class="anomaly-header">
+                            <span class="anomaly-code">کد: ${anomaly.code}</span>
+                            <span class="anomaly-status ${statusClass}">${statusText}</span>
+                        </div>
+                        <div class="anomaly-details">
+                            <p><strong>📅 تاریخ:</strong> ${anomaly.date}</p>
+                            <p><strong>⚙️ دستگاه:</strong> ${anomaly.device}</p>
+                            <p><strong>🎯 حوزه:</strong> ${anomaly.categoryName}</p>
+                            <p><strong>📍 مکان:</strong> ${anomaly.location}</p>
+                            <p><strong>📝 شرح:</strong> ${anomaly.description}</p>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function searchResolvedAnomalies() {
+            const searchTerm = document.getElementById('resolvedSearch').value.trim().toLowerCase();
+            loadResolvedAnomalies(searchTerm);
+        }
+
+        function loadResolvedAnomalies(searchTerm = '') {
+            const list = document.getElementById('resolvedList');
+            list.innerHTML = '';
+            let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+            let userAnomalies = anomalies.filter(a => a.username === currentUsername && a.status === 'resolved');
+            if (searchTerm) {
+                userAnomalies = userAnomalies.filter(a => 
+                    a.code.toString().includes(searchTerm) ||
+                    a.device.toLowerCase().includes(searchTerm) ||
+                    a.location.toLowerCase().includes(searchTerm)
+                );
+            }
+            if (userAnomalies.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">مغایرت رفع شده‌ای یافت نشد</p>';
+                return;
+            }
+            userAnomalies.forEach(anomaly => {
+                list.innerHTML += `
+                    <div class="anomaly-card">
+                        <div class="anomaly-header">
+                            <span class="anomaly-code">کد: ${anomaly.code}</span>
+                            <span class="anomaly-status status-resolved">✅ رفع شده</span>
+                        </div>
+                        <div class="anomaly-details">
+                            <p><strong>📅 تاریخ ثبت:</strong> ${anomaly.date}</p>
+                            <p><strong>📅 تاریخ رفع:</strong> ${anomaly.resolvedAt ? toJalali(new Date(anomaly.resolvedAt)) : '-'}</p>
+                            <p><strong>⚙️ دستگاه:</strong> ${anomaly.device}</p>
+                            <p><strong>🎯 حوزه:</strong> ${anomaly.categoryName}</p>
+                            <p><strong>📍 مکان:</strong> ${anomaly.location}</p>
+                            <p><strong>📝 شرح:</strong> ${anomaly.description}</p>
+                            ${anomaly.resolveDesc ? `<p><strong>✓ نحوه رفع:</strong> ${anomaly.resolveDesc}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function loadApprovals() {
+            const list = document.getElementById('approvalList');
+            list.innerHTML = '';
+            let requests = JSON.parse(localStorage.getItem('hseResolveRequests') || '[]');
+            let pendingRequests = requests.filter(r => r.manager === currentUsername && r.status === 'waiting');
+            if (pendingRequests.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">درخواست تاییدی وجود ندارد</p>';
+                return;
+            }
+            pendingRequests.forEach(req => {
+                let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+                let anomaly = anomalies.find(a => a.code === req.code);
+                list.innerHTML += `
+                    <div class="approval-card">
+                        <div class="anomaly-header">
+                            <span class="anomaly-code">کد مغایرت: ${req.code}</span>
+                            <span style="color: #666;">👤 ${req.username}</span>
+                        </div>
+                        <div class="anomaly-details">
+                            <p><strong>📅 تاریخ ثبت:</strong> ${anomaly ? anomaly.date : '-'}</p>
+                            <p><strong>⚙️ دستگاه:</strong> ${anomaly ? anomaly.device : '-'}</p>
+                            <p><strong>🎯 حوزه:</strong> ${anomaly ? anomaly.categoryName : '-'}</p>
+                            <p><strong>📍 مکان:</strong> ${anomaly ? anomaly.location : '-'}</p>
+                            <p><strong>📝 شرح مغایرت:</strong> ${anomaly ? anomaly.description : '-'}</p>
+                            <p><strong>✓ توضیحات رفع:</strong> ${req.description}</p>
+                            ${req.image ? `<p><strong>📸 تصویر:</strong> <a href="${req.image}" target="_blank" style="color: var(--gold-dark);">مشاهده تصویر</a></p>` : ''}
+                        </div>
+                        <div class="approval-actions">
+                            <button class="approve-btn" onclick="approveResolve(${req.code})">✅ تایید رفع</button>
+                            <button class="reject-btn" onclick="rejectResolve(${req.code})">❌ رد درخواست</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function approveResolve(code) {
+            let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+            const index = anomalies.findIndex(a => a.code === code);
+            if (index !== -1) {
+                anomalies[index].status = 'resolved';
+                anomalies[index].resolvedAt = new Date().toISOString();
+                let requests = JSON.parse(localStorage.getItem('hseResolveRequests') || '[]');
+                const reqIndex = requests.findIndex(r => r.code === code && r.status === 'waiting');
+                if (reqIndex !== -1) {
+                    anomalies[index].resolveDesc = requests[reqIndex].description;
+                    requests[reqIndex].status = 'approved';
+                    localStorage.setItem('hseResolveRequests', JSON.stringify(requests));
+                }
+                localStorage.setItem('hseAnomalies', JSON.stringify(anomalies));
+                showToast('مغایرت با موفقیت رفع شد');
+                loadApprovals();
+            }
+        }
+
+        function rejectResolve(code) {
+            let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+            const index = anomalies.findIndex(a => a.code === code);
+            if (index !== -1) {
+                anomalies[index].status = 'pending';
+                localStorage.setItem('hseAnomalies', JSON.stringify(anomalies));
+                let requests = JSON.parse(localStorage.getItem('hseResolveRequests') || '[]');
+                const reqIndex = requests.findIndex(r => r.code === code && r.status === 'waiting');
+                if (reqIndex !== -1) {
+                    requests[reqIndex].status = 'rejected';
+                    localStorage.setItem('hseResolveRequests', JSON.stringify(requests));
+                }
+                showToast('درخواست رد شد');
+                loadApprovals();
+            }
+        }
+
+        function exportToExcel() {
+            let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+            let users = JSON.parse(localStorage.getItem('hseUsers') || '[]');
+            if (dateFilterFrom && dateFilterTo) {
+                const fromDate = toGregorian(dateFilterFrom);
+                const toDate = toGregorian(dateFilterTo);
+                anomalies = anomalies.filter(a => {
+                    const aDate = toGregorian(a.date);
+                    return aDate >= fromDate && aDate <= toDate;
+                });
+            }
+            if (currentUserType === 'user') {
+                anomalies = anomalies.filter(a => a.username === currentUsername);
+            }
+            if (anomalies.length === 0) {
+                alert('داده‌ای برای خروجی وجود ندارد!');
+                return;
+            }
+            const data = anomalies.map(a => {
+                const user = users.find(u => u.username === a.username);
+                const resolvedDate = a.resolvedAt ? toJalali(new Date(a.resolvedAt)) : '-';
+                const resolveTime = a.resolvedAt ? Math.ceil((new Date(a.resolvedAt) - new Date(a.createdAt)) / (1000 * 60 * 60 * 24)) : '-';
+                return {
+                    'کد مغایرت': a.code,
+                    'تاریخ ثبت': a.date,
+                    'تاریخ رفع': resolvedDate,
+                    'زمان رفع (روز)': resolveTime,
+                    'کارشناس': a.username,
+                    'نام کارشناس': user ? `${user.fname || ''} ${user.lname || ''}` : '-',
+                    'دستگاه': a.device,
+                    'حوزه': a.categoryName,
+                    'مکان': a.location,
+                    'شرح مغایرت': a.description,
+                    'وضعیت': a.status === 'resolved' ? 'رفع شده' : (a.status === 'waiting' ? 'در انتظار تایید' : 'رفع نشده'),
+                    'نحوه رفع': a.resolveDesc || '-'
+                };
+            });
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "HSE Report");
+            const fileName = `HSE_Report_${getTodayShamsi().replace(/\//g, '-')}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            showToast('📥 گزارش Excel دانلود شد');
+        }
+
+        function loadPerformance() {
+            document.getElementById('chartYear').textContent = currentYear;
+            document.getElementById('comparisonYear').textContent = currentYear;
+            document.getElementById('expertChartsYear').textContent = currentYear;
+            document.getElementById('performanceTitle').textContent = 
+                currentUserType === 'admin' ? '📊 گزارش عملکرد کارشناسان' : '📊 گزارش عملکرد شخصی';
+            let anomalies = JSON.parse(localStorage.getItem('hseAnomalies') || '[]');
+            if (dateFilterFrom && dateFilterTo) {
+                const fromDate = toGregorian(dateFilterFrom);
+                const toDate = toGregorian(dateFilterTo);
+                anomalies = anomalies.filter(a => {
+                    const aDate = toGregorian(a.date);
+                    return aDate >= fromDate && aDate <= toDate;
+                });
+            }
+            const currentJalali = jalaali.toJalaali(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate());
+            const currentMonth = currentJalali.jm - 1;
+            if (currentUserType === 'user') {
+                document.getElementById('deviceDashboard').style.display = 'none';
+                document.getElementById('expertChartsContainer').style.display = 'none';
+                document.getElementById('comparisonChartContainer').style.display = 'none';
+                document.getElementById('rankingContainer').style.display = 'none';
+                let userAnomalies = anomalies.filter(a => a.username === currentUsername);
+                let monthlyData = new Array(12).fill(0);
+                userAnomalies.forEach(a => {
+                    const parts = a.date.split('/');
+                    if (parts.length === 3) {
+                        const month = parseInt(parts[1]) - 1;
+                        if (month >= 0 && month < 12) monthlyData[month]++;
+                    }
+                });
+                const total = userAnomalies.length;
+                const thisMonth = userAnomalies.filter(a => {
+                    const parts = a.date.split('/');
+                    return parseInt(parts[1]) === currentMonth + 1;
+                }).length;
+                const resolved = userAnomalies.filter(a => a.status === 'resolved').length;
+                const pending = userAnomalies.filter(a => a.status === 'pending').length;
+                const waiting = userAnomalies.filter(a => a.status === 'waiting').length;
+                let totalResolveTime = 0;
+                let resolvedCount = 0;
+                userAnomalies.forEach(a => {
+                    if (a.resolvedAt && a.createdAt) {
+                        const days = Math.ceil((new Date(a.resolvedAt) - new Date(a.createdAt)) / (1000 * 60 * 60 * 24));
+                        totalResolveTime += days;
+                        resolvedCount++;
+                    }
+                });
+                const avgResolveTime = resolvedCount > 0 ? (totalResolveTime / resolvedCount).toFixed(1) : '-';
+                document.getElementById('detailStats').innerHTML = `
+                    <div class="detail-stat">
+                        <div class="detail-stat-value">${total}</div>
+                        <div class="detail-stat-label">کل مغایرت‌ها</div>
+                    </div>
+                    <div class="detail-stat">
+                        <div class="detail-stat-value" style="color: var(--safe-green);">${resolved}</div>
+                        <div class="detail-stat-label">رفع شده</div>
+                    </div>
+                    <div class="detail-stat">
+                        <div class="detail-stat-value" style="color: var(--warning-orange);">${pending}</div>
+                        <div class="detail-stat-label">رفع نشده</div>
+                    </div>
+                    <div class="detail-stat">
+                        <div class="detail-stat-value" style="color: var(--info-blue);">${waiting}</div>
+                        <div class="detail-stat-label">در انتظار</div>
+                    </div>
+                    <div class="detail-stat">
+                        <div class="detail-stat-value">${avgResolveTime}</div>
+                        <div class="detail-stat-label">میانگین زمان رفع (روز)</div>
+                    </div>
+                    <div class="detail-stat">
+                        <div class="detail-stat-value">${total > 0 ? ((resolved / total) * 100).toFixed(1) : 0}%</div>
+                        <div class="detail-stat-label">نرخ موفقیت</div>
+                    </div>
+                `;
+                document.getElementById('statsGrid').innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-label">مغایرت‌های ثبت شده این ماه</div>
+                        <div class="stat-number">${thisMonth}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">مغایرت‌های رفع شده این ماه</div>
+                        <div class="stat-number">${userAnomalies.filter(a => {
+                            if (a.status !== 'resolved' || !a.resolvedAt) return false;
+                            const rDate = jalaali.toJalaali(new Date(a.resolvedAt));
+                            return rDate.jm === currentMonth + 1 && rDate.jy === currentJalali.jy;
+                        }).length}</div>
+                    </div>
+                `;
+                renderMonthlyChart(monthlyData, `مغایرت‌های ثبت شده شما - ${currentYear}`);
+                renderCategoryChart(userAnomalies);
+            } else {
+                document.getElementById('deviceDashboard').style.display = 'block';
+                document.getElementById('expertChartsContainer').style.display = 'block';
+                document.getElementById('comparisonChartContainer').style.display = 'block';
+                document.getElementById('rankingContainer').style.display = 'block';
+                loadDeviceDashboard(anomalies);
+                let users = JSON.parse(localStorage.getItem('hseUsers') || '[]');
+                let experts = users.filter(u => u.type === 'user');
+                let allStats = [];
+                experts.forEach(expert => {
+                    let expertAnomalies = anomalies.filter(a => a.username === expert.username);
+                    let monthlyData = new Array(12).fill(0);
+                    expertAnomalies.forEach(a => {
+                        const parts = a.date.split('/');
+                        if (parts.length === 3) {
+                            const month = parseInt(parts[1]) - 1;
+                            if (month >= 0 && month < 12) monthlyData[month]++;
+                        }
+                    });
+                    const total = expertAnomalies.length;
+                    const resolved = expertAnomalies.filter(a => a.status === 'resolved').length;
+                    const pending = expertAnomalies.filter(a => a.status === 'pending').length;
+                    const waiting = expertAnomalies.filter(a => a.status === 'waiting').length;
+                    let totalResolveTime = 0;
+                    let resolvedCount = 0;
+                    expertAnomalies.forEach(a => {
+                        if (a.resolvedAt && a.createdAt) {
+                            const days = Math.ceil((new Date(a.resolvedAt) - new Date(a.createdAt)) / (1000 * 60 * 60 * 24));
+                            totalResolveTime += days;
+                            resolvedCount++;
+                        }
+                    });
+                    const avgResolveTime = resolvedCount > 0 ? (totalResolveTime / resolvedCount).toFixed(1) : 0;
+                    allStats.push({
+                        username: expert.username,
+                        name: `${expert.fname || ''} ${expert.lname || ''} (${expert.username})`,
+                        total: total,
+                        resolved: resolved,
+                        pending: pending,
+                        waiting: waiting,
+                        monthlyData: monthlyData,
+                        avgResolveTime: avgResolveTime,
+                        successRate: total > 0 ? ((resolved / total) * 100).toFixed(1) : 0
+                    });
+                });
+                allStats.sort((a, b) => parseFloat(b.successRate) - parseFloat(a.successRate));
+                const tbody = document.getElementById('rankingTableBody');
+                tbody.innerHTML = '';
+                allStats.forEach((stat, index) => {
+                    const rankClass = index === 0 ? 'rank-1' : (index === 1 ? 'rank-2' : (index === 2 ? 'rank-3' : ''));
+                    tbody.innerHTML += `
+                        <tr class="${rankClass}">
+                            <td>${index + 1}</td>
+                            <td>${stat.name}</td>
+                            <td>${stat.total}</td>
+                            <td>${stat.resolved}</td>
+                            <td>${stat.pending + stat.waiting}</td>
+                            <td>${stat.successRate}%</td>
+                            <td>${stat.avgResolveTime} روز</td>
+                        </tr>
+                    `;
+                });
+                let statsHtml = '';
+                allStats.forEach(stat => {
+                    statsHtml += `
+                        <div class="stat-card">
+                            <div class="stat-label">${stat.name}</div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; font-size: 13px;">
+                                <div>کل: <strong>${stat.total}</strong></div>
+                                <div>این ماه: <strong>${stat.monthlyData[currentMonth]}</strong></div>
+                                <div style="color: var(--safe-green);">رفع: <strong>${stat.resolved}</strong></div>
+                                <div style="color: var(--warning-orange);">مانده: <strong>${stat.pending}</strong></div>
+                            </div>
+                            <div style="margin-top: 10px; font-size: 12px; color: #666;">
+                                میانگین زمان رفع: ${stat.avgResolveTime} روز
+                            </div>
+                        </div>
+                    `;
+                });
+                document.getElementById('statsGrid').innerHTML = statsHtml;
+                renderComparisonChart(allStats);
+                renderExpertCharts(allStats);
+                let totalMonthly = new Array(12).fill(0);
+                anomalies.forEach(a => {
+                    const parts = a.date.split('/');
+                    if (parts.length === 3) {
+                        const month = parseInt(parts[1]) - 1;
+                        if (month >= 0 && month < 12) totalMonthly[month]++;
+                    }
+                });
+                renderMonthlyChart(totalMonthly, `کل مغایرت‌های ثبت شده - ${currentYear}`);
+                renderCategoryChart(anomalies);
+            }
+        }
+
+        function loadDeviceDashboard(anomalies) {
+            const grid = document.getElementById('deviceGrid');
+            grid.innerHTML = '';
+            devices.forEach(device => {
+                let deviceAnomalies = anomalies.filter(a => a.device === device);
+                let total = deviceAnomalies.length;
+                let resolved = deviceAnomalies.filter(a => a.status === 'resolved').length;
+                let pending = deviceAnomalies.filter(a => a.status === 'pending').length;
+                let waiting = deviceAnomalies.filter(a => a.status === 'waiting').length;
+                let descriptions = {};
+                deviceAnomalies.forEach(a => {
+                    let key = a.description.substring(0, 30);
+                    descriptions[key] = (descriptions[key] || 0) + 1;
+                });
+                let patterns = Object.entries(descriptions).filter(([k, v]) => v > 2);
+                let patternHtml = '';
+                if (patterns.length > 0) {
+                    patternHtml = `<div class="pattern-alert">⚠️ خرابی تکراری: "${patterns[0][0]}..." (${patterns[0][1]} بار)</div>`;
+                }
+                grid.innerHTML += `
+                    <div class="device-card">
+                        <h4>⚙️ ${device}</h4>
+                        <div class="device-stat">
+                            <span>تعداد کل مغایرت‌ها:</span>
+                            <span>${total}</span>
+                        </div>
+                        <div class="device-stat">
+                            <span style="color: var(--safe-green);">✅ رفع شده:</span>
+                            <span style="color: var(--safe-green);">${resolved}</span>
+                        </div>
+                        <div class="device-stat">
+                            <span style="color: var(--warning-orange);">🔴 رفع نشده:</span>
+                            <span style="color: var(--warning-orange);">${pending}</span>
+                        </div>
+                        <div class="device-stat">
+                            <span style="color: var(--info-blue);">⏳ در انتظار تایید:</span>
+                            <span style="color: var(--info-blue);">${waiting}</span>
+                        </div>
+                        ${patternHtml}
+                    </div>
+                `;
+            });
+        }
+
+        function renderMonthlyChart(data, label) {
+            const ctx = document.getElementById('monthlyChart').getContext('2d');
+            if (monthlyChartInstance) monthlyChartInstance.destroy();
+            monthlyChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: { 
+                    labels: monthNames, 
+                    datasets: [{ 
+                        label: label, 
+                        data: data, 
+                        backgroundColor: 'rgba(255, 215, 0, 0.8)', 
+                        borderColor: 'rgba(255, 215, 0, 1)', 
+                        borderWidth: 2, 
+                        borderRadius: 10 
+                    }] 
+                },
+                options: { 
+                    responsive: true, 
+                    plugins: { 
+                        legend: { 
+                            labels: { 
+                                font: { family: 'Vazirmatn', size: 14 }, 
+                                color: '#333' 
+                            } 
+                        } 
+                    }, 
+                    scales: { 
+                        y: { 
+                            beginAtZero: true, 
+                            ticks: { 
+                                font: { family: 'Vazirmatn' }, 
+                                color: '#333' 
+                            }, 
+                            grid: { color: 'rgba(255, 215, 0, 0.2)' } 
+                        }, 
+                        x: { 
+                            ticks: { 
+                                font: { family: 'Vazirmatn' }, 
+                                color: '#333' 
+                            }, 
+                            grid: { display: false } 
+                        } 
+                    } 
+                }
+            });
+        }
+
+        function renderCategoryChart(anomalies) {
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            if (categoryChartInstance) categoryChartInstance.destroy();
+            const safety = anomalies.filter(a => a.category === 'safety').length;
+            const health = anomalies.filter(a => a.category === 'health').length;
+            const environment = anomalies.filter(a => a.category === 'environment').length;
+            categoryChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['ایمنی', 'بهداشت', 'محیط زیست'],
+                    datasets: [{
+                        data: [safety, health, environment],
+                        backgroundColor: ['#FF4444', '#00C851', '#33B5E5'],
+                        borderColor: '#fff',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { family: 'Vazirmatn', size: 14 },
+                                color: '#333',
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderComparisonChart(stats) {
+            const ctx = document.getElementById('comparisonChart').getContext('2d');
+            if (comparisonChartInstance) comparisonChartInstance.destroy();
+            const colors = ['#FFD700', '#FFA500', '#FF8C00', '#FFEC8B', '#00C851', '#33B5E5', '#FF4444', '#9966CC', '#FF6B9D', '#C9B037'];
+            const datasets = stats.map((stat, index) => ({ 
+                label: stat.name.split(' ')[0] || stat.name, 
+                data: stat.monthlyData, 
+                borderColor: colors[index % colors.length], 
+                backgroundColor: colors[index % colors.length] + '40', 
+                borderWidth: 3, 
+                fill: false, 
+                tension: 0.4 
+            }));
+            comparisonChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: { labels: monthNames, datasets: datasets },
+                options: { 
+                    responsive: true, 
+                    plugins: { 
+                        legend: { 
+                            labels: { 
+                                font: { family: 'Vazirmatn', size: 12 }, 
+                                color: '#333' 
+                            } 
+                        } 
+                    }, 
+                    scales: { 
+                        y: { 
+                            beginAtZero: true, 
+                            ticks: { 
+                                font: { family: 'Vazirmatn' }, 
+                                color: '#333' 
+                            } 
+                        }, 
+                        x: { 
+                            ticks: { 
+                                font: { family: 'Vazirmatn' }, 
+                                color: '#333' 
+                            } 
+                        } 
+                    } 
+                }
+            });
+        }
+
+        function renderExpertCharts(stats) {
+            const container = document.getElementById('expertCharts');
+            container.innerHTML = '';
+            stats.forEach((stat, index) => {
+                const chartId = `expertChart_${index}`;
+                container.innerHTML += `
+                    <div class="expert-chart-container">
+                        <h4>👤 ${stat.name}</h4>
+                        <canvas id="${chartId}"></canvas>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const ctx = document.getElementById(chartId).getContext('2d');
+                    new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: monthNames,
+                            datasets: [{
+                                label: 'مغایرت‌های ثبت شده',
+                                data: stat.monthlyData,
+                                backgroundColor: 'rgba(255, 215, 0, 0.8)',
+                                borderColor: 'rgba(255, 215, 0, 1)',
+                                borderWidth: 2,
+                                borderRadius: 8
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            scales: {
+                                y: { beginAtZero: true, ticks: { font: { family: 'Vazirmatn', size: 10 } } },
+                                x: { ticks: { font: { family: 'Vazirmatn', size: 10 }, maxRotation: 45 } }
+                            }
+                        }
+                    });
+                }, 100);
+            });
+        }
+
+        // Event Listeners
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') checkLogin();
+        });
+
+        document.getElementById('username').addEventListener('input', function() {
+            if (this.value && !validateUsername(this.value)) {
+                document.getElementById('usernameError').style.display = 'block';
+            } else {
+                document.getElementById('usernameError').style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
